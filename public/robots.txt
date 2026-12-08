@@ -1,0 +1,13 @@
+User-agent: YandexBot
+Crawl-delay: 30
+Disallow: /api/
+ 
+User-agent: *
+Disallow: /api/
+Disallow: /*?*sort=
+Disallow: /*?*filter=
+Disallow: /*?*page=
+Crawl-delay: 5
+ 
+Sitemap: https://www.getout.live/sitemap.xml
+ 

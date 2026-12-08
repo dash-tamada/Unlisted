@@ -1,0 +1,33 @@
+name: Warm up production
+
+# Keeps the hot customer-facing serverless functions warm so real visitors don't
+# hit a cold start (~1-2s boot after a few minutes idle). A native Vercel Cron
+# would need a Pro plan for a sub-daily schedule, so this pings the warmup
+# endpoint from GitHub Actions instead — free, and independent of the Vercel plan.
+#
+# Setup: add a repo secret named CRON_SECRET matching the CRON_SECRET env var in
+# the Vercel project (any random string). If neither is set, the endpoint stays
+# open (harmless — it only pings public GETs) and the header is ignored.
+#
+# Note: GitHub's scheduler runs every ~5 min but can be delayed under load; that
+# is fine for warming. Use "Run workflow" for an on-demand warm.
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch: {}
+
+# Never pile up runs if one is slow.
+concurrency:
+  group: warmup
+  cancel-in-progress: false
+
+jobs:
+  warmup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping warmup endpoint
+        run: |
+          curl -sS -m 60 -o /dev/null -w "warmup HTTP %{http_code} in %{time_total}s\n" \
+            -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}" \
+            https://www.getout.live/api/cron/warmup

@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 1200" width="900" height="1200" role="img" aria-label="Punchline Nights">
+  <defs>
+    <linearGradient id="g0" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#2A1B4D"/>
+      <stop offset="100%" stop-color="#7C3AED"/>
+    </linearGradient>
+    <radialGradient id="r0" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#F0ABFC" stop-opacity="0.55"/>
+      <stop offset="100%" stop-color="#F0ABFC" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="900" height="1200" fill="url(#g0)"/>
+  <circle cx="700" cy="300" r="330" fill="url(#r0)"/>
+  <circle cx="180" cy="880" r="260" fill="url(#r0)"/>
+  <g stroke="#F0ABFC" stroke-opacity="0.20" fill="none" stroke-width="2">
+    <circle cx="700" cy="300" r="150"/>
+    <circle cx="700" cy="300" r="230"/>
+    <circle cx="700" cy="300" r="310"/>
+  </g>
+  <rect x="70" y="150" width="64" height="5" fill="#F0ABFC"/>
+  <text x="70" y="215" font-family="Helvetica, Arial, sans-serif" font-size="30" font-weight="700"
+        letter-spacing="7" fill="#F0ABFC">STAND-UP</text>
+  <text x="70" y="517" font-family="Helvetica, Arial, sans-serif" font-size="82"
+        font-weight="800" letter-spacing="-1" fill="#FFFFFF"><tspan x="70" dy="0">PUNCHLINE</tspan><tspan x="70" dy="86">NIGHTS</tspan></text>
+  <text x="70" y="1105" font-family="Helvetica, Arial, sans-serif" font-size="26" font-weight="600"
+        letter-spacing="3" fill="#FFFFFF" fill-opacity="0.72">HYDERABAD</text>
+  <rect x="0" y="1188" width="900" height="12" fill="#F0ABFC" fill-opacity="0.8"/>
+</svg>

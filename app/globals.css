@@ -1,0 +1,396 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    @apply scroll-smooth;
+  }
+  body {
+    @apply bg-mist-50 text-ink-900 antialiased;
+    font-feature-settings: "cv11", "ss01";
+  }
+  ::selection {
+    @apply bg-brand-200 text-brand-900;
+  }
+}
+
+@layer utilities {
+  .text-balance {
+    text-wrap: balance;
+  }
+  .shimmer-bg {
+    background: linear-gradient(90deg, rgba(255,255,255,0) 0%, rgba(255,255,255,0.55) 50%, rgba(255,255,255,0) 100%);
+    background-size: 200% 100%;
+  }
+  .animate-wheel-tick {
+    animation: wheel-tick 0.15s ease-in-out infinite;
+  }
+}
+
+/* ===== Storefront theme tokens — UNLISTEDD =====
+   From the UNLISTEDD brand book (p.10): Burgundy #521B2D is the primary,
+   with Antique Gold #B79663, Warm Ivory #F6F0E9 and Soft Rose #D8C2C5 as
+   secondaries. Light = burgundy ink on warm ivory; dark = antique gold on
+   deep burgundy, mirroring the book's two approved colourways.
+
+   Every Material token below is a CSS variable holding SPACE-SEPARATED RGB
+   channels, not a hex string — that shape is what lets Tailwind's
+   `rgb(var(--x) / <alpha-value>)` keep working, so `bg-surface/80` and
+   `text-on-surface/60` still do what you expect.
+
+   Light is the default on :root. A subtree opts into dark by carrying
+   data-theme="dark", which is how the redesigned storefront pages go dark
+   without touching the ~20 other public pages that still hardcode cream
+   hexes (bg-[#F6F0E9] and friends) and would render white-on-cream if the
+   palette were swapped globally. Converting one of those pages later is a
+   matter of adding the attribute and dropping its hardcoded colours.
+
+   Fixed tones (primary-fixed, on-secondary-fixed, …) appear only in :root:
+   Material defines them as identical across themes, so re-declaring them
+   under dark would be duplication that could silently drift apart. */
+:root {
+    --c-primary: 82 27 45;
+    --c-surface-tint: 82 27 45;
+    --c-on-primary: 246 240 233;
+    --c-primary-container: 82 27 45;
+    --c-on-primary-container: 246 240 233;
+    --c-secondary: 122 90 96;
+    --c-on-secondary: 255 255 255;
+    --c-secondary-container: 216 194 197;
+    --c-on-secondary-container: 82 27 45;
+    --c-tertiary: 138 107 60;
+    --c-on-tertiary: 255 255 255;
+    --c-tertiary-container: 183 150 99;
+    --c-on-tertiary-container: 42 12 22;
+    --c-error: 186 26 26;
+    --c-on-error: 255 255 255;
+    --c-error-container: 255 218 214;
+    --c-on-error-container: 147 0 10;
+    --c-background: 246 240 233;
+    --c-on-background: 42 12 22;
+    --c-surface: 246 240 233;
+    --c-on-surface: 42 12 22;
+    --c-surface-variant: 234 223 216;
+    --c-on-surface-variant: 106 80 87;
+    --c-outline: 156 132 137;
+    --c-outline-variant: 225 211 205;
+    --c-inverse-surface: 42 12 22;
+    --c-inverse-on-surface: 246 240 233;
+    --c-inverse-primary: 216 194 197;
+    --c-surface-dim: 237 228 219;
+    --c-surface-bright: 251 248 244;
+    --c-surface-container-lowest: 255 253 250;
+    --c-surface-container-low: 250 246 241;
+    --c-surface-container: 242 235 227;
+    --c-surface-container-high: 236 227 218;
+    --c-surface-container-highest: 229 217 208;
+    --c-primary-fixed: 242 226 230;
+    --c-primary-fixed-dim: 216 194 197;
+    --c-on-primary-fixed: 42 12 22;
+    --c-on-primary-fixed-variant: 82 27 45;
+    --c-secondary-fixed: 240 228 229;
+    --c-secondary-fixed-dim: 216 194 197;
+    --c-on-secondary-fixed: 42 12 22;
+    --c-on-secondary-fixed-variant: 98 60 68;
+    --c-tertiary-fixed: 240 226 200;
+    --c-tertiary-fixed-dim: 214 190 150;
+    --c-on-tertiary-fixed: 46 32 10;
+    --c-on-tertiary-fixed-variant: 110 84 44;
+    --c-glass-stroke: rgba(82, 27, 45, 0.12);
+    --c-glass-fill: rgba(246, 240, 233, 0.86);
+}
+
+[data-theme="dark"] {
+    --c-primary: 183 150 99;
+    --c-surface-tint: 183 150 99;
+    --c-on-primary: 42 12 22;
+    --c-primary-container: 183 150 99;
+    --c-on-primary-container: 42 12 22;
+    --c-secondary: 216 194 197;
+    --c-on-secondary: 61 19 33;
+    --c-secondary-container: 82 27 45;
+    --c-on-secondary-container: 246 240 233;
+    --c-tertiary: 216 194 197;
+    --c-on-tertiary: 61 19 33;
+    --c-tertiary-container: 122 46 69;
+    --c-on-tertiary-container: 246 240 233;
+    --c-error: 255 180 171;
+    --c-on-error: 105 0 5;
+    --c-error-container: 147 0 10;
+    --c-on-error-container: 255 218 214;
+    --c-background: 38 12 22;
+    --c-on-background: 246 240 233;
+    --c-surface: 38 12 22;
+    --c-on-surface: 246 240 233;
+    --c-surface-variant: 74 32 47;
+    --c-on-surface-variant: 216 194 197;
+    --c-outline: 158 128 135;
+    --c-outline-variant: 82 40 55;
+    --c-inverse-surface: 246 240 233;
+    --c-inverse-on-surface: 61 19 33;
+    --c-inverse-primary: 82 27 45;
+    --c-surface-dim: 38 12 22;
+    --c-surface-bright: 82 27 45;
+    --c-surface-container-lowest: 28 8 15;
+    --c-surface-container-low: 48 16 28;
+    --c-surface-container: 58 19 34;
+    --c-surface-container-high: 70 24 41;
+    --c-surface-container-highest: 82 27 45;
+    /* Warmer and slightly brighter than the light theme's stroke — a hairline
+       at 0.22 alpha vanishes entirely against a near-black surface. */
+    --c-glass-stroke: rgba(183, 150, 99, 0.2);
+    --c-glass-fill: rgba(38, 12, 22, 0.82);
+    color-scheme: dark;
+}
+
+/* ===== Mobile-only dark storefront (Aug 2026) =====
+   The public storefront renders dark on phones and light from 768px up, at
+   the user's request. Implemented as a media query over the SAME custom
+   properties rather than a second set of components, so every screen —
+   home, event page, booking — follows automatically.
+
+   Safe to hang off :root because /admin and /staff draw from an entirely
+   separate palette (ink/mist/brand/gold) and reference none of these
+   surface tokens — verified, not assumed.
+
+   `:not([data-theme="light"])` leaves an explicit opt-out: any subtree that
+   must stay light on a phone can set data-theme="light" on itself.
+
+   NOTE: these values are a deliberate copy of the [data-theme="dark"] block
+   above. CSS has no way to share one declaration list between a selector
+   and a media query, so the two must be edited together. */
+@media (max-width: 767px) {
+  :root:not([data-theme="light"]) {
+      --c-primary: 183 150 99;
+      --c-surface-tint: 183 150 99;
+      --c-on-primary: 42 12 22;
+      --c-primary-container: 183 150 99;
+      --c-on-primary-container: 42 12 22;
+      --c-secondary: 216 194 197;
+      --c-on-secondary: 61 19 33;
+      --c-secondary-container: 82 27 45;
+      --c-on-secondary-container: 246 240 233;
+      --c-tertiary: 216 194 197;
+      --c-on-tertiary: 61 19 33;
+      --c-tertiary-container: 122 46 69;
+      --c-on-tertiary-container: 246 240 233;
+      --c-error: 255 180 171;
+      --c-on-error: 105 0 5;
+      --c-error-container: 147 0 10;
+      --c-on-error-container: 255 218 214;
+      --c-background: 38 12 22;
+      --c-on-background: 246 240 233;
+      --c-surface: 38 12 22;
+      --c-on-surface: 246 240 233;
+      --c-surface-variant: 74 32 47;
+      --c-on-surface-variant: 216 194 197;
+      --c-outline: 158 128 135;
+      --c-outline-variant: 82 40 55;
+      --c-inverse-surface: 246 240 233;
+      --c-inverse-on-surface: 61 19 33;
+      --c-inverse-primary: 82 27 45;
+      --c-surface-dim: 38 12 22;
+      --c-surface-bright: 82 27 45;
+      --c-surface-container-lowest: 28 8 15;
+      --c-surface-container-low: 48 16 28;
+      --c-surface-container: 58 19 34;
+      --c-surface-container-high: 70 24 41;
+      --c-surface-container-highest: 82 27 45;
+      /* Warmer and slightly brighter than the light theme's stroke — a hairline
+         at 0.22 alpha vanishes entirely against a near-black surface. */
+      --c-glass-stroke: rgba(183, 150, 99, 0.2);
+      --c-glass-fill: rgba(38, 12, 22, 0.82);
+      color-scheme: dark;
+  }
+}
+
+
+/* ===== Storefront redesign (Aug 2026) =====
+   Used only on the public Home / Discover / Event Details / Checkout pages.
+   Everything below is additive and scoped by class name, so /admin and
+   /staff are unaffected. Originally a dark glassmorphic look; replaced with
+   a warm light/cream palette per a newer Stitch export — the ambient
+   glowing-blob/kinetic-canvas decor was dropped (the new design has no
+   ambient background effects), and .glass-panel/.card-hover-effect were
+   re-tuned for a light background instead of a dark one. */
+
+.material-symbols-outlined {
+  font-family: "Material Symbols Outlined";
+  font-weight: normal;
+  font-style: normal;
+  font-size: 24px;
+  line-height: 1;
+  letter-spacing: normal;
+  text-transform: none;
+  display: inline-block;
+  white-space: nowrap;
+  word-wrap: normal;
+  direction: ltr;
+  -webkit-font-feature-settings: "liga";
+  -webkit-font-smoothing: antialiased;
+}
+
+.glass-panel {
+  @apply border border-surface-container-highest bg-surface-container-lowest/80;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+.gradient-text {
+  background: linear-gradient(to right, #521b2d, #8a3a52);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.card-hover-effect {
+  transition: transform 0.3s ease, box-shadow 0.3s ease;
+  box-shadow: 0px 10px 30px rgba(0, 0, 0, 0.04);
+}
+
+.card-hover-effect:hover {
+  transform: scale(1.02);
+  box-shadow: 0px 20px 50px rgba(0, 0, 0, 0.12);
+}
+
+/* On a near-black surface a drop shadow is invisible — depth has to come
+   from a brightening edge instead, which is why these are overridden rather
+   than shared. */
+[data-theme="dark"] .card-hover-effect {
+  box-shadow: 0 1px 0 0 rgba(255, 235, 229, 0.06) inset;
+}
+
+[data-theme="dark"] .card-hover-effect:hover {
+  box-shadow:
+    0 1px 0 0 rgba(255, 235, 229, 0.14) inset,
+    0 24px 50px -12px rgba(0, 0, 0, 0.75);
+}
+
+[data-theme="dark"] .glass-panel {
+  border-color: var(--c-glass-stroke);
+  background-color: var(--c-glass-fill);
+}
+
+[data-theme="dark"] .gradient-text {
+  background: linear-gradient(to right, #d6be96, #b79663);
+}
+
+/* Same three overrides again for the phone-width dark palette. They are
+   plain colour values, not tokens, so unlike everything in the media query
+   above they do not follow automatically — a shadow tuned for a white page
+   stays invisible on black no matter what the tokens say. */
+@media (max-width: 767px) {
+  :root:not([data-theme="light"]) .card-hover-effect {
+    box-shadow: 0 1px 0 0 rgba(255, 235, 229, 0.06) inset;
+  }
+
+  :root:not([data-theme="light"]) .card-hover-effect:hover {
+    box-shadow:
+      0 1px 0 0 rgba(255, 235, 229, 0.14) inset,
+      0 24px 50px -12px rgba(0, 0, 0, 0.75);
+  }
+
+  :root:not([data-theme="light"]) .glass-panel {
+    border-color: var(--c-glass-stroke);
+    background-color: var(--c-glass-fill);
+  }
+
+  :root:not([data-theme="light"]) .gradient-text {
+    background: linear-gradient(to right, #d6be96, #b79663);
+  }
+}
+
+/* ===== Brand splash (Aug 2026) =====
+   Plays once per tab on the storefront entry, then gets out of the way.
+
+   The dismissal is a CSS animation, not a JS timer, deliberately. The
+   component does unmount the overlay afterwards — but if its script is slow,
+   blocked or errors, a JS-only splash is a full-screen burgundy rectangle
+   permanently covering the site. Driven by keyframes with fill-mode
+   forwards, the veil clears itself even if no JavaScript ever runs, and
+   `visibility: hidden` at the end takes it out of the hit-testing tree so it
+   cannot swallow clicks while it lingers in the DOM.
+
+   Burgundy ground with the antique-gold lockup — the brand book's
+   secondary identity unit (p.06). */
+@keyframes splash-veil {
+  0%,
+  62% {
+    opacity: 1;
+    visibility: visible;
+  }
+  100% {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+
+@keyframes splash-mark {
+  0% {
+    opacity: 0;
+    transform: scale(0.86) translateY(8px);
+  }
+  55% {
+    opacity: 1;
+    transform: scale(1.02) translateY(0);
+  }
+  72%,
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+.brand-splash {
+  background-color: #521b2d;
+  color: #b79663;
+  animation: splash-veil 1500ms cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+
+.brand-splash__mark {
+  animation: splash-mark 1050ms cubic-bezier(0.34, 1.4, 0.64, 1) both;
+}
+
+/* Reduced motion is handled by the global block below: it collapses every
+   animation to 0.01ms, so the veil resolves to its hidden end state
+   immediately and someone who asked not to be animated at just sees the
+   site. That is the correct outcome here, not a special case. */
+
+/* Respect the OS setting. Every transition and reveal in the storefront is
+   decorative, so honouring this costs nothing and it is the one
+   accessibility default that motion-heavy pages most often skip. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* The prize-wheel pointer wobbles rapidly while spinning, as if ticking
+   against pegs on the rim — purely decorative, independent of the wheel's
+   own rotation animation. */
+@keyframes wheel-tick {
+  0%, 100% { transform: translateX(-50%) rotate(-8deg); }
+  50% { transform: translateX(-50%) rotate(8deg); }
+}
+
+/* Custom scrollbar for a refined, non-generic feel */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #D8C2C5;
+  border-radius: 999px;
+  border: 2px solid #F6F0E9;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #7A2E45;
+}

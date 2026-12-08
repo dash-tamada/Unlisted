@@ -1,0 +1,2186 @@
+// Aurora Campaign Platform — Prisma schema
+// Connected to Supabase Postgres. `directUrl` is used for migrations and bypasses
+// Supabase's connection pooler (PgBouncer), which `url` runs through at request time —
+// this is Supabase's recommended Prisma setup.
+//
+// Note: status/type fields below are plain Strings constrained to a fixed set of
+// values at the application layer (see lib/validators.ts and the TypeScript unions
+// used throughout the app) rather than real Prisma `enum`s. Postgres supports enums
+// natively, so you can optionally promote these to `enum` types later if you want
+// DB-level constraints — no app code changes needed since Prisma enum values are
+// still plain string literals in TypeScript.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+model Admin {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  passwordHash String
+  name         String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model Campaign {
+  id     String @id @default(cuid())
+  name   String
+  code   String @unique // short public code, e.g. 8XK29D
+  status String @default("DRAFT") // "DRAFT" | "LIVE"
+  // "QUIZ" | "SPIN_WHEEL" | null — decides which participant experience is
+  // shown. Null until an admin turns on Competition for the first time (see
+  // competitionEnabled below) and picks one; stays set after that even if
+  // Competition is later turned back off, so re-enabling doesn't lose setup.
+  type String?
+
+  // Competition (Quiz/Spin Wheel) is an optional add-on, off by default —
+  // a campaign can be just a storefront listing, or add Walk-in Data
+  // Collection and/or Event Registration, without ever running a
+  // quiz/wheel. Toggled independently from walkInEnabled/eventRegistrationEnabled below.
+  competitionEnabled Boolean @default(false)
+
+  // A standalone On Ground Activity — a quiz/wheel that isn't attached to
+  // any event (a mall roadshow, a stall at someone else's festival). It is
+  // still a Campaign row so it reuses the entire questions/participants/
+  // wheel/results/public-play stack unchanged, but it is NOT an event:
+  // every event-facing surface filters these out (the admin Events list,
+  // dashboard event counts, the public storefront feed) so a standalone
+  // activity never shows up anywhere an event is expected. Default false,
+  // so every campaign that exists today is unaffected.
+  standaloneActivity Boolean @default(false)
+
+  // Which kind of On Ground Activity this row is — the catalog lives in
+  // lib/activity-categories.ts, which is the single place a new type gets
+  // added. Stored as a plain String for the same reason status/type above
+  // are (see the header comment at the top of this file). Defaults to
+  // "COMPETITION", the only category that exists today, so every activity
+  // that predates this column lands in the right tab with no data work.
+  // Meaningless on a campaign that isn't an activity; simply ignored there.
+  activityCategory String @default("COMPETITION")
+
+  // True once this campaign has been added to On Ground Activities, in ANY
+  // category. Kept separate from competitionEnabled, which stays the
+  // Competition-specific switch (whether the quiz/wheel runs) — a
+  // Registrations activity has no competition to enable. Backfilled to
+  // true for every existing competitionEnabled campaign, so nothing
+  // disappears from the activities list.
+  activityEnabled Boolean @default(false)
+
+  // Registration-category form definition — the whole builder output in one
+  // blob (OTP toggle, background images, fields, confirmation message).
+  // Shape and defensive parsing live in lib/activity-form.ts; nothing
+  // queries inside it, so JSON keeps the schema from growing a column per
+  // builder option. Null until the form is first saved.
+  activityFormConfig Json?
+
+  // Spin the Wheel setup — only used when type = "SPIN_WHEEL". The admin
+  // uploads a single wheel graphic (already visually divided into slices)
+  // and lists the reward for each slice in clockwise order starting from
+  // the top; slices are assumed equal-size. wheelSegments shape:
+  //   [{ label: string,
+  //      spinsPerWin?: number,   // "one win in every N spins" quota
+  //      maxWinners?: number,    // hard lifetime ceiling for this slice
+  //      requiresClaim?: boolean // gift is collected at a counter
+  //    }]
+  //
+  // spinsPerWin replaced the older `weight` (relative odds) field: instead
+  // of tuning probabilities, the organiser states the rate they actually
+  // want ("1 in every 50 spins wins the hamper") and lib/wheel.ts holds the
+  // wheel to it. A slice with no spinsPerWin is in the plain random pool.
+  // Rows saved before this change still carry a `weight` key in the JSON —
+  // it is simply ignored now, so those wheels behave as pure random, which
+  // is exactly what an all-weights-equal wheel already did.
+  //
+  // requiresClaim marks a slice whose prize is handed over in person: the
+  // spin route issues a RewardClaim (unique code + QR) for it, and the
+  // participant's result page reveals that code after a short hold. See
+  // the RewardClaim model below.
+  wheelImageUrl String?
+  wheelSegments Json?
+
+  // Dual-Screen Spin Wheel mode — off by default, and NEVER auto-enabled on
+  // an existing campaign (only ever flipped by an explicit admin/partner
+  // action from the Wheel Setup toggle). When true, the campaign's Wheel
+  // Setup panel exposes the ability to open one or more WheelDisplaySession
+  // "big screens" that customers scan a QR code to join from their own
+  // phone — see WheelDisplaySession below. When false, the wheel behaves
+  // exactly as it always has: mobile-only, no display-session concept
+  // involved anywhere in the register/spin flow.
+  externalScreenEnabled Boolean @default(false)
+
+  // Optional cap on total participants across the whole campaign (any
+  // type) — once this many people have registered, registration closes
+  // even if individual reward caps (wheelSegments[].maxWinners) haven't
+  // been hit yet. Null = unlimited.
+  maxParticipants Int?
+
+  startMediaUrl        String?
+  startMediaType        String? // "IMAGE" | "VIDEO"
+  startDurationSeconds  Int        @default(4)
+
+  landingMediaUrl String?
+  landingMediaType String? // "IMAGE" | "VIDEO"
+
+  musicUrl String?
+  musicDurationSeconds Int? // null = play on loop until the participant enters the quiz or leaves
+
+  // Landing microsite content — all optional. The public landing page hides
+  // any section whose data is missing, so campaigns created before these
+  // fields existed (or admins who skip them) still render a complete page.
+  logoUrl          String? // small campaign/brand mark shown at the top of the hero
+  organizerName    String? // "Presented by ..."
+  subtitle         String?
+  description      String? // long-form "About this campaign" copy
+  themeColor       String? // hex, e.g. "#3266F5" — used for the fallback gradient when no background image is set
+  ctaText          String? // defaults to "Start Participation" when empty
+  estimatedMinutes Int?
+  startDate        DateTime?
+  endDate          DateTime?
+  prizes           Json? // [{ title, description, imageUrl? }]
+  rules            Json? // string[]
+  faq              Json? // [{ question, answer }]
+  footerLinks      Json? // [{ label, url }]
+
+  // Public storefront homepage display — both optional, blank/hidden on the
+  // event card until an admin fills them in via the campaign wizard's
+  // Content step.
+  category String? // freeform category label, e.g. "Music", "Workshop" — the storefront derives a pill color from a hash of this text
+  venue    String? // shown on the event card with a pin icon, and on the event details page
+  // Optional maps/directions link for the venue (e.g. a Google Maps URL),
+  // set by an admin and sent to buyers in the WhatsApp ticket confirmation
+  // (see lib/tickets.ts#finalizePaidOrder + the ticket_confirmation template).
+  venueLink String?
+  // Soft delete. Set when a competition/event is deleted from the admin while
+  // its collected data (Participants/Attempts/WalkIns that feed Master Data)
+  // must be preserved — a hard delete would cascade those away. Every event
+  // LISTING query (admin + public storefront) filters `deletedAt: null`;
+  // Master Data queries (which read through participant.campaign) do NOT, so
+  // the collected data still shows there.
+  deletedAt DateTime?
+  // City the event is held in — kept separate from `venue` (the specific
+  // address/venue name) since the Event Approval workflow's required-field
+  // checklist and the Super Admin approvals table both need a plain city
+  // value to display/validate on its own (spec sections 7-8), not parsed
+  // out of a freeform venue string.
+  city     String?
+
+  // ASBL property this event is associated with — distinct from `venue`
+  // (the specific physical event venue, e.g. "Prisam Pub Hyderabad").
+  // This is a broader "which ASBL development is this near" tag, e.g.
+  // "ASBL Spectra". Powers the storefront header's location selector: the
+  // dropdown lists every distinct propertyLocationName in use across live
+  // campaigns, and picking one filters the homepage down to campaigns
+  // tagged with it.
+  propertyLocationName    String?
+  propertyLocationAddress String?
+
+  // Event details page (BookMyShow-style) — all optional, admin-entered
+  // free text so any event type (concert, workshop, meetup) fits without
+  // needing preset dropdown values. Shown in the info panel alongside
+  // venue/date, which already exist above.
+  eventDetailBannerUrl String? // wide 16:9 hero image for the event details page — separate from eventBannerUrl, which stays the tall poster used on the storefront card
+  durationLabel        String? // freeform, e.g. "1 Hour", "2.5 Hours"
+  ageGroup              String? // freeform, e.g. "All age groups", "18+"
+  language              String? // freeform, e.g. "Telugu", "English"
+  genre                 String? // freeform, e.g. "Accoustic", "Stand-up Comedy" — shown publicly as "Event Type"
+  bestSuitedFor          String? // freeform audience description, e.g. "Devotional Music Lovers" — distinct from ageGroup, which is a strict age bracket
+  tags                  Json? // string[] — pill tags shown under the banner, e.g. ["Concerts", "Music Shows"]
+  isPaid                Boolean  @default(false) // false = "Free" shown on the details page; true shows priceAmount. Purely informational — Book Now still runs the existing free registration flow, no payment is actually collected.
+  priceAmount           Int?     // rupees, only meaningful when isPaid is true
+  fillingFast           Boolean  @default(false) // admin-controlled "Filling Fast" badge next to the price
+
+  // ---- GST: this event's tax treatment ----
+  // The rate lives here, not globally, because it genuinely varies by event:
+  // a ticketed concert, a workshop with materials included and a food
+  // festival can sit in different slabs. Only the invoicing entity's
+  // identity (GSTIN, legal name, invoice series) is platform-wide, on
+  // SiteSettings.
+  //
+  // Rates are BASIS POINTS (1% = 100bp). Real GST slabs split into halves
+  // that aren't integers — 5% is CGST 2.5% + SGST 2.5% — so an integer
+  // percent can't represent them, and a float would reintroduce the rounding
+  // drift the paise columns on Order exist to avoid.
+  //
+  // A TicketType may override any of this for itself (see TicketType below);
+  // these are the event-wide values every type follows by default. Both
+  // rates at 0 means this event charges no GST, which is the correct way to
+  // handle a genuinely exempt event.
+  cgstRateBp       Int     @default(0)
+  sgstRateBp       Int     @default(0)
+  priceIncludesGst Boolean @default(true)
+  // SAC 998554 = "reservation services for event tickets" — the usual code
+  // for event admission. Feeds the HSN summary of the GSTR-1.
+  hsnSacCode       String?
+
+  // Place of supply for this event. For admission to an event, GST law
+  // treats the place of supply as the VENUE's state — which is why it's
+  // per-event and not a company-wide setting. Both the 2-digit code ("36")
+  // and the name ("Telangana") are stored because the GSTR-1 B2CS sheet
+  // wants them together as "36-Telangana".
+  placeOfSupplyCode String?
+  placeOfSupplyName String?
+
+  goLiveAt   DateTime?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  // Campaign-wide switch for phone OTP verification. When true (default),
+  // every self-service entry point on this campaign — quiz/wheel
+  // registration AND event registration — requires the participant to
+  // confirm their contact number via Firebase phone OTP before continuing.
+  // When false, none of them do: registration becomes a single-step form
+  // and the number is taken as-typed with only a format check, no SMS round
+  // trip anywhere in the campaign. Does not affect Walk-in Desk entries,
+  // which are never OTP-verified regardless (staff is present in person).
+  otpVerificationRequired Boolean @default(true)
+
+  // Walk-in Data Collection — when enabled, staff assigned to this campaign
+  // can log attendees who show up in person at
+  // /staff/<campaignId>/walkin, without going through OTP verification
+  // (the staff member is physically present and vouching for the entry).
+  walkInEnabled      Boolean @default(false)
+  walkInCustomFields Json? // [{ id, label, required }] — admin-defined extra fields collected at the walk-in desk, beyond the always-present Name/Mobile
+
+  // Event Registration — when enabled, the public campaign gets a
+  // self-service registration flow (banner/description/dates + a
+  // dynamic field set) at /campaign/<code>/event/register. Successful
+  // registrants get a single-use unique code + QR for later check-in by
+  // staff. startDate/endDate above (already used by the landing microsite)
+  // double as the event's start/end window here.
+  eventRegistrationEnabled Boolean @default(false)
+  eventBannerUrl           String? // "Events Image" — used on event cards (Upcoming/Past rows, Scenes Worthy poster row, /events grid)
+  // "Spotlight Image" — the homepage Spotlight hero carousel's own image,
+  // separate from eventBannerUrl. Falls back to eventBannerUrl when unset
+  // so older/unconfigured campaigns still show something there.
+  spotlightImageUrl        String?
+  eventDescription         String?
+  eventAgeFieldEnabled     Boolean @default(false)
+  eventCustomFields        Json? // [{ id, label, required }] — admin-defined extra fields collected at registration
+  // Optional cap on total event registrations — editable any time, even
+  // after the campaign goes live. Once this many people have registered,
+  // new registrations are blocked with "Registration is closed" (existing
+  // registrants can still retrieve their own ticket). Null = unlimited.
+  eventMaxRegistrations    Int?
+  // Admin-pasted embed code (a bare URL, or an <iframe>/<script> tag) for an
+  // external payment + ticket-quantity-selection app. When set, participants
+  // are redirected there right after OTP verification succeeds instead of
+  // seeing this platform's built-in success/ticket page. See
+  // lib/embed-code.ts for how a URL gets extracted from whatever the admin
+  // pastes in.
+  eventRegistrationEmbedCode String?
+  // Horizontal artwork shown above the external ticket-booking widget.
+  // Recommended source size: 1600x200px.
+  eventBookingBannerUrl       String?
+
+  // Which Event Partner organization owns this campaign, if any. Null (the
+  // default, and the value on every campaign that exists today) means the
+  // campaign is platform-owned — visible to any platform Admin, same as
+  // current behavior. Once set, only members of that Organization (plus
+  // platform SUPER_ADMIN) may access it — see lib/permissions.ts
+  // requireOrganizationAccess(), which every ticketing/analytics/gate route
+  // added in this feature set must call.
+  organizationId String?
+  organization   Organization? @relation(fields: [organizationId], references: [id], onDelete: SetNull)
+
+  // ---- Event approval workflow (spec sections 6-15) ----
+  // Deliberately separate from `status` above ("DRAFT"|"LIVE") — see the
+  // ApprovalStatus doc comment in lib/permissions-constants.ts for why.
+  // ONLY meaningful for org-owned campaigns: a platform-owned campaign
+  // (organizationId null) is created with, and simply stays at,
+  // "NOT_SUBMITTED" forever — the Go Live route and the public
+  // checkout/tickets routes both skip the approval check entirely when
+  // organizationId is null, so this column is a complete no-op for every
+  // campaign that exists today and every campaign a platform Admin creates
+  // going forward.
+  // "NOT_SUBMITTED" | "PENDING_APPROVAL" | "CHANGES_REQUESTED" | "APPROVED" |
+  // "REJECTED" | "PENDING_REAPPROVAL"
+  approvalStatus String @default("NOT_SUBMITTED")
+  submittedAt    DateTime?
+  // Who last submitted/resubmitted — the StaffUser (Event Partner/Partner
+  // Admin/Event Manager) who clicked Submit for Approval. SetNull rather
+  // than Restrict/Cascade so a later-deleted staff account never blocks
+  // deleting itself or leaves the campaign's history broken.
+  submittedByStaffId String?
+  submittedByStaff    StaffUser? @relation("CampaignSubmittedBy", fields: [submittedByStaffId], references: [id], onDelete: SetNull)
+  reviewedAt          DateTime?
+  // Snapshot of the reviewing Super Admin's name — same *ByName convention
+  // used throughout this schema (WalkIn.collectedByName, etc.) so the
+  // record still reads correctly if that admin account is later removed.
+  reviewedByName String?
+  // Latest remarks: the Changes Requested note or the Rejection reason,
+  // whichever was set most recently. The full history of every
+  // submit/approve/reject/request-changes transition (who, when, what
+  // changed) lives in AuditLog (entityType "Campaign", actions
+  // EVENT_SUBMITTED/EVENT_APPROVED/EVENT_CHANGES_REQUESTED/EVENT_REJECTED/
+  // EVENT_RESUBMITTED) rather than a second history table — see
+  // components/admin/AuditLogPanel.tsx, reused for the Approval History view.
+  approvalRemarks String?
+  // Super Admin override to immediately stop ticket sales on an
+  // already-live event without touching `status` (spec section 22:
+  // "Suspend Account + Pause All Live Events"). Checked by the public
+  // checkout/tickets routes alongside approvalStatus.
+  salesPaused Boolean @default(false)
+
+  questions          Question[]
+  participants       Participant[]
+  staffAssignments   StaffAssignment[]
+  walkIns            WalkIn[]
+  eventRegistrations EventRegistration[]
+  interests          EventInterest[]
+  eventPhotos        EventPhoto[]
+  gates              Gate[]
+  ticketTypes        TicketType[]
+  orders             Order[]
+  tickets            Ticket[]
+  trackingLinks      TrackingLink[]
+  analyticsSessions  AnalyticsSession[]
+  analyticsEvents    AnalyticsEvent[]
+  coupons            Coupon[]
+  couponRedemptions  CouponRedemption[]
+  layout             EventLayout?
+  refunds            Refund[]
+  wheelDisplaySessions WheelDisplaySession[]
+  rewardClaims         RewardClaim[]
+  feedbackForm         EventFeedbackForm?
+  customMessages       EventCustomMessage[]
+
+  @@index([status])
+  @@index([standaloneActivity])
+  @@index([organizationId])
+  @@index([approvalStatus])
+  @@index([organizationId, approvalStatus])
+  @@index([submittedByStaffId]) // GO-14
+}
+
+// Optional visual venue map for an event — "Stage here, VIP block there,
+// Balcony at the back" — with each zone mapped to an existing TicketType.
+//
+// Deliberately an ADDITIVE LAYER, never a replacement. `enabled` defaults to
+// false and, while false, nothing in the ticketing or checkout path reads
+// this table at all: the storefront falls back to the plain ticket list it
+// has always shown. That's what keeps events that don't want a seat map
+// behaving exactly as they did before this existed.
+//
+// This is zone mapping, NOT numbered seat selection. A zone points at a
+// TicketType and stops there — availability, pricing, phases and inventory
+// all stay owned by TicketPhase, which is the single source of truth. The
+// map is a way to *pick* a ticket type, not a second place that decides what
+// a ticket costs or whether it's left.
+model EventLayout {
+  id         String   @id @default(cuid())
+  campaignId String   @unique
+  campaign   Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+
+  enabled Boolean @default(false)
+
+  // Canvas dimensions in LAYOUT UNITS, not pixels. Every element's x/y/width/
+  // height is expressed in this same coordinate space, so the customer view
+  // can scale the whole map to any viewport by fitting this box — which is
+  // what makes one stored layout render correctly on a 27" monitor and a
+  // phone without storing anything per-breakpoint.
+  canvasWidth  Int @default(1200)
+  canvasHeight Int @default(800)
+
+  // Editor-only preferences, persisted so reopening the builder restores the
+  // workspace the admin left. Deliberately not part of the customer render.
+  gridEnabled Boolean @default(true)
+  snapToGrid  Boolean @default(true)
+  gridSize    Int     @default(20)
+
+  // Free-form room for future canvas settings (background image, theme)
+  // without another migration. Nothing reads it yet.
+  canvasSettings Json?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  elements EventLayoutElement[]
+}
+
+// One shape on the venue map.
+//
+// Coordinates are the UNROTATED top-left corner plus width/height, with
+// `rotation` applied about the shape's own centre at render time. Storing it
+// this way (rather than baking rotation into the points) means a rotated
+// shape can still be resized and re-mapped predictably, and the customer
+// renderer applies the exact same transform the editor previewed.
+model EventLayoutElement {
+  id       String      @id @default(cuid())
+  layoutId String
+  layout   EventLayout @relation(fields: [layoutId], references: [id], onDelete: Cascade)
+
+  // "TICKET_ZONE" | "STAGE" | "MARKER" | "TEXT"
+  // Only TICKET_ZONE participates in ticket mapping and selection; the rest
+  // are decoration and wayfinding, and are deliberately non-interactive on
+  // the customer map.
+  elementType String
+  // "RECTANGLE" | "CIRCLE" | "TRIANGLE" | "ARC" | "L_SHAPE" | "POLYGON"
+  shapeType   String
+
+  name String
+
+  x        Float
+  y        Float
+  width    Float
+  height   Float
+  rotation Float @default(0)
+  zIndex   Int   @default(0)
+
+  // The mapping that makes this whole feature work. NULLABLE and
+  // onDelete: SetNull — a deleted ticket type must never leave a dangling
+  // reference that breaks the map or the booking page. The delete route
+  // warns first and asks the admin to confirm (see the ticket-type DELETE
+  // handler); SetNull is the backstop for every other path, including a
+  // cascade from deleting the whole campaign.
+  //
+  // Duplicate mappings across elements are EXPECTED and allowed — "VIP left
+  // wing" and "VIP right wing" are two shapes pointing at one ticket type —
+  // so there is deliberately no unique constraint here.
+  ticketTypeId String?
+  ticketType   TicketType? @relation(fields: [ticketTypeId], references: [id], onDelete: SetNull)
+
+  // Optional link to an already-configured Gate, so an "Entry"/"Gate A"
+  // marker on the map reuses the real gate record instead of duplicating it.
+  gateId String?
+  gate   Gate?   @relation(fields: [gateId], references: [id], onDelete: SetNull)
+
+  // For MARKER elements: "ENTRY" | "EXIT" | "GATE" | "FOOD" | "WASHROOM" |
+  // "PARKING" | "HELP_DESK" | "SECURITY" | "FIRST_AID" | "BAR" |
+  // "MERCHANDISE". Drives which icon the map draws.
+  markerKind String?
+
+  // POLYGON/ARC geometry: [{ x, y }] in the element's own 0..1 normalized
+  // space, so a polygon keeps its shape when the element is resized rather
+  // than needing every point rewritten.
+  points Json?
+
+  // { showName: bool, showPrice: bool, fill: string, textColor: string }
+  displaySettings Json?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([layoutId])
+  @@index([ticketTypeId])
+  @@index([gateId])
+}
+
+// Admin-uploaded photos shown on the event details page once an event has
+// wrapped up — replaces the Book/Register Now CTA for past events, which no
+// longer makes sense once the event is over. Purely additive: admins add
+// these any time after the event (there's no "photo upload window"
+// enforced), and the public page just shows whatever's here, or a "coming
+// soon" placeholder if nothing's been added yet.
+model EventPhoto {
+  id         String   @id @default(cuid())
+  campaignId String
+  campaign   Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  url        String
+  createdAt  DateTime @default(now())
+
+  @@index([campaignId])
+}
+
+// Anonymous "I'm Interested" tap on the event details page — one row per
+// (campaign, device). deviceId is a random ID generated client-side and
+// stored in a long-lived cookie, not tied to any Customer account, so
+// tapping the button never requires login. The count shown publicly is a
+// live COUNT() of this table rather than a denormalized counter, so it
+// can't drift.
+model EventInterest {
+  id         String   @id @default(cuid())
+  campaignId String
+  campaign   Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  deviceId   String
+  createdAt  DateTime @default(now())
+
+  @@unique([campaignId, deviceId])
+  @@index([campaignId])
+}
+
+model StaffUser {
+  id        String   @id @default(cuid())
+  name      String
+  // Verified mobile number, stored as +91XXXXXXXXXX — staff sign in with
+  // just this number + a one-time WhatsApp code sent directly via the
+  // Meta Cloud API (see lib/whatsapp-otp.ts), no password/PIN. An admin adds the staff
+  // member's name + number here first; the number itself is what grants
+  // access once verified, so it must already be on file to sign in.
+  mobile    String   @unique
+  // "STAFF" | "ADMIN" | "EVENT_PARTNER" | "PARTNER_ADMIN" | "GATE_STAFF"
+  // (plus "SUPER_ADMIN", reserved for the platform-owner NextAuth Admin
+  // path — StaffUser rows are never created with it). The legacy value
+  // "PARTNER" (unused in practice — no route ever branched on it) was
+  // migrated to "EVENT_PARTNER" by this feature's migration. See
+  // lib/permissions.ts for what each role can do.
+  role      String   @default("STAFF")
+  // Which Event Partner organization this account belongs to. Null for
+  // every platform STAFF/ADMIN account (unchanged from today) — required
+  // in practice for EVENT_PARTNER/PARTNER_ADMIN/gate-scoped org staff, but
+  // kept nullable at the DB level so the column can be backfilled safely
+  // and platform staff never need one.
+  organizationId String?
+  organization   Organization? @relation(fields: [organizationId], references: [id], onDelete: SetNull)
+  // Configurable capability grants, only meaningful for role "STAFF"
+  // (string array, e.g. ["VIEW_ATTENDEES","SCAN_TICKETS","VIEW_ORDERS",
+  // "MANAGE_CHECKIN","VIEW_ANALYTICS","EXPORT_DATA"] — see
+  // lib/permissions.ts STAFF_PERMISSIONS for the full list). Null/empty
+  // until an Admin/Partner Admin grants some. Every other role's
+  // capabilities are a fixed set determined entirely by `role` — this
+  // field is ignored for them.
+  permissions Json?
+  // R2-10: bumped to immediately invalidate every outstanding session
+  // cookie for this account — the staff HMAC cookie has no server-side
+  // session record otherwise, so short of deleting the row there was no
+  // way to cut off a stolen or lingering cookie before its 12h expiry.
+  // Embedded in the signed token at login; checked against the live value
+  // on every request (see lib/staff-auth.ts).
+  sessionVersion Int @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  assignments      StaffAssignment[]
+  walkIns          WalkIn[]              @relation("WalkInCollectedBy")
+  checkedInRegs    EventRegistration[]   @relation("RegistrationCheckedInBy")
+  approvedRegs     EventRegistration[]   @relation("RegistrationApprovedBy")
+  gateAssignments  StaffGateAssignment[]
+  checkedInTickets Ticket[]              @relation("TicketCheckedInBy")
+  trackingLinks    TrackingLink[]
+  createdCoupons   Coupon[]              @relation("CouponCreatedBy")
+  submittedCampaigns Campaign[]          @relation("CampaignSubmittedBy")
+
+  @@index([organizationId])
+}
+
+// A storefront homepage account. Identity is just a verified mobile number
+// — no password, no email required. Distinct from both Admin (NextAuth,
+// email/password, full platform access) and StaffUser (mobile + OTP,
+// scoped to assigned campaigns) — this is the public-facing shopper
+// account used for wishlist/login on the homepage.
+model Customer {
+  id        String   @id @default(cuid())
+  // Nullable since the introduction of email+password accounts: a customer
+  // who signs up with email+password has no phone number (see loginEmail /
+  // passwordHash below and app/api/public/auth/signup). Phone-OTP customers
+  // still always have one. Kept @unique — Postgres allows many NULLs under a
+  // unique index, so email-only accounts don't collide.
+  mobile    String?  @unique // stored as +91XXXXXXXXXX, verified via WhatsApp OTP (Pinnacle)
+  // Email+password login credentials — a SECOND, independent way to be a
+  // Customer alongside phone OTP (see lib/customer-auth.ts). loginEmail is
+  // the verified-by-possession-of-password identity for these accounts:
+  // normalized to lowercase and @unique so it can be the login key, kept
+  // separate from the unverified convenience `email` field below (which is
+  // harvested from registrations and may hold duplicates, so it can never
+  // be a login key). passwordHash is a bcrypt hash (cost 12); null for
+  // phone-only accounts, which have no password. NOTE: email here is NOT
+  // verified at signup by design (see the signup route) — nothing
+  // security-relevant beyond password possession keys off it.
+  loginEmail   String? @unique
+  passwordHash String?
+  // Set either from the customer's own profile page (/account) or filled in
+  // and kept fresh from the fullName they type on an event registration
+  // form — sign-up itself only ever collects a mobile number, so this stays
+  // null until one of those happens. The header shows this instead of the
+  // masked mobile number once it's set.
+  name      String?
+  // Email captured from an event registration and kept fresh the same way
+  // `name` is, or set directly by the customer on their profile page — it
+  // lets a returning signed-in customer skip retyping it on later events
+  // (see RegisterFormContent's prefill effect and /api/public/auth/me).
+  // Deliberately unverified: the verified mobile number is the identity
+  // here, and this is a convenience field, so nothing security-relevant
+  // may ever key off it.
+  email     String?
+  // Profile photo, uploaded by the customer themselves from /account and
+  // stored on Vercel Blob under customers/<id>/. Unlike `name` and `email`
+  // above — which are harvested as a side effect of registering for an
+  // event — this is only ever set deliberately. Null means the header and
+  // profile page fall back to the generic person icon.
+  photoUrl  String?
+  // Grants /admin access when true, checked alongside the normal NextAuth
+  // Admin session in lib/require-admin.ts. Deliberately has no toggle
+  // anywhere in the UI — only settable directly in the database or via a
+  // migration/seed script, so a compromised or guessed phone number can't
+  // self-escalate to admin through the app.
+  isAdmin   Boolean  @default(false)
+  // R2-10: same purpose as StaffUser.sessionVersion above — lets a
+  // customer's 30-day session cookie be invalidated on demand instead of
+  // only by waiting out its expiry.
+  sessionVersion Int @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Native ticket orders placed while logged in as this Customer — nullable
+  // on Order itself since checkout doesn't strictly require a Customer
+  // account (buyerName/buyerMobile/buyerEmail are always snapshotted onto
+  // the Order directly regardless of whether this link exists).
+  orders            Order[]
+  couponRedemptions CouponRedemption[]
+}
+
+// A single WhatsApp OTP send, used to authenticate BOTH the storefront
+// Customer login (app/api/public/auth/whatsapp-otp/*) and the Staff login
+// (app/api/staff/whatsapp-otp/*) — verifying an OTP here only proves the
+// requester controls `phone`; it grants no access by itself. Each surface
+// separately decides what a verified number is allowed to do (Customer:
+// find-or-create; Staff: must already exist in StaffUser). Sharing one
+// table keeps resend/attempt limits meaningful across both login screens
+// for the same number instead of two independent, easily-doubled quotas.
+//
+// One row per send (not one row per phone) — a resend creates a new row
+// rather than mutating the old one, so verification always checks only the
+// most recent row for a phone, which structurally makes every prior code
+// for that number invalid the moment a new one is requested. `codeHash` is
+// an HMAC-SHA256 of the code (see lib/whatsapp-otp.ts); the plaintext code
+// is never persisted anywhere, only held in memory for the single call to
+// the Meta Cloud API that sends it.
+model PhoneOtp {
+  id         String    @id @default(cuid())
+  phone      String    // E.164, e.g. +919876543210 — normalized the same way Customer.mobile/StaffUser.mobile are
+  codeHash   String
+  // R2-10: which surface this code was issued for — "customer_login" |
+  // "staff_login" | "form_verify" (see lib/whatsapp-otp.ts's Purpose type).
+  // Without this a code sent for one flow verified on any other, since
+  // verifyWhatsAppOtp only ever matched on phone + recency. Defaulted for
+  // existing/in-flight rows at migration time; every new row sets it
+  // explicitly.
+  purpose    String    @default("customer_login")
+  createdAt  DateTime  @default(now())
+  expiresAt  DateTime
+  attempts   Int       @default(0)
+  verified   Boolean   @default(false)
+  verifiedAt DateTime?
+
+  // Every lookup (rate-limit checks, "find the latest code for this
+  // number") filters by phone and orders by createdAt.
+  @@index([phone, createdAt])
+}
+
+// Singleton row (fixed id "singleton", always upserted rather than
+// created fresh) holding platform-wide settings that aren't tied to any
+// one campaign — currently just the footer's social/website links. All
+// optional; the public footer only renders an icon for whichever fields
+// are actually filled in.
+model SiteSettings {
+  id           String   @id @default("singleton")
+
+  // The one On Ground Activities registration form, platform-wide. It lives
+  // here rather than on Campaign because there is exactly ONE of it: the
+  // Registrations tab opens this builder directly instead of listing
+  // per-event forms. Shape and defensive parsing in lib/activity-form.ts.
+  activityFormConfig Json?
+  facebookUrl  String?
+  twitterUrl   String? // "X"
+  instagramUrl String?
+  youtubeUrl   String?
+  linkedinUrl  String?
+  websiteUrl   String?
+  // Free-text (plain text, line breaks preserved) content for the public
+  // /about, /contact, /privacy, /refund-policy, /cancellation-policy, /terms
+  // pages linked from the footer — editable in Admin Settings, blank until an
+  // admin fills them in.
+  aboutContent              String?
+  contactContent            String?
+  privacyContent            String?
+  refundPolicyContent       String?
+  cancellationPolicyContent String?
+  termsContent              String?
+
+  // ---- GST: the invoicing entity's identity ----
+  // ONLY the things that are true of the COMPANY rather than of any one
+  // event live here: who is issuing the invoice, and under what number
+  // series. Everything about how much tax to charge — the CGST/SGST rate,
+  // inclusive vs exclusive pricing, the SAC code and the place of supply —
+  // is a property of the event and lives on Campaign / TicketType, because
+  // it genuinely varies between events. Edited only by a platform Super
+  // Admin (Admin -> Settings).
+  //
+  // gstEnabled is the master switch: off means no tax is charged anywhere,
+  // whatever any individual event has configured. A company either is
+  // registered for GST or it isn't.
+  gstEnabled   Boolean @default(false)
+  gstin        String? // 15-char GSTIN of the invoicing entity
+  gstLegalName String? // registered legal name as it appears on the GSTIN
+  // ONE invoice series for the whole platform. Deliberately global rather
+  // than per-event: GST requires the invoice series for a GSTIN to be unique
+  // and unbroken, and a per-event counter would happily issue "INV/0001"
+  // twice for two different events under the same GSTIN. Advanced only by
+  // lib/invoice.ts#issueInvoiceNumber, via an atomic increment.
+  invoicePrefix   String?
+  invoiceSequence Int     @default(0)
+
+  // ---- Cancellation & refunds (platform-wide) ----
+  // Razorpay never returns its own transaction fee when a payment is
+  // refunded — that fee was already paid out of what settled to the
+  // platform, and refunding the full ticket price back to the customer
+  // would mean eating it. This is the % (in basis points — 236 = 2.36%,
+  // matching the existing cgstRateBp/sgstRateBp convention) deducted from
+  // the ticket price before requesting a refund from Razorpay. Admin ->
+  // Settings edits this directly since Razorpay's actual blended rate
+  // varies by payment method (card/UPI/netbanking) and can change; there's
+  // no per-transaction fee figure from Razorpay's API to read this from
+  // automatically. See lib/refunds.ts#cancelOrder.
+  refundGatewayFeeBp Int @default(0)
+
+  updatedAt                 DateTime @updatedAt
+}
+
+// Admin-managed promotional banner shown in a carousel on the public
+// storefront homepage, directly under the header. Ordered by `order` (admin
+// can reorder up/down); only `active` ads are ever returned to the public
+// API — the homepage renders nothing if none are active.
+model Advertisement {
+  id        String   @id @default(cuid())
+  imageUrl  String
+  // Optional mobile-specific crop/version of the same banner — admins can
+  // upload a separate image sized for narrow phone screens instead of
+  // relying on the desktop image getting center-cropped by object-cover.
+  // Falls back to imageUrl on mobile when not set.
+  mobileImageUrl String?
+  linkUrl   String? // optional click-through, opens in a new tab
+  title     String? // internal label only, shown in the admin list — never rendered publicly
+  order     Int      @default(0)
+  active    Boolean  @default(true)
+  // Where on the storefront homepage this banner shows: "TOP" (the
+  // carousel under the header, the original/default placement),
+  // "AFTER_LIVE" (between the Live Events and Upcoming Events rows), or
+  // "AFTER_UPCOMING" (between Upcoming Events and Past Events). Each
+  // placement is its own independently-ordered rotation.
+  placement String   @default("TOP")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([placement, active, order])
+}
+
+// Which staff member can use the Walk-in Desk / QR Scanner tools for which
+// campaign. A staff member only sees campaigns they're assigned to at
+// /staff — assignment alone doesn't grant access to a feature that's still
+// toggled off on the campaign.
+model StaffAssignment {
+  id         String   @id @default(cuid())
+  staffId    String
+  staff      StaffUser @relation(fields: [staffId], references: [id], onDelete: Cascade)
+  campaignId String
+  campaign   Campaign  @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  createdAt  DateTime  @default(now())
+
+  @@unique([staffId, campaignId])
+  @@index([campaignId])
+}
+
+// One row per attendee logged at the physical desk by an assigned staff
+// member. Deliberately not OTP-verified — the whole point is a fast desk
+// entry, and the staff member is present in person.
+model WalkIn {
+  id                 String   @id @default(cuid())
+  campaignId         String
+  campaign           Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  fullName           String
+  mobile             String
+  notes              String?
+  customFields       Json? // { [fieldId]: value } — answers to the campaign's walkInCustomFields
+  collectedByStaffId String?
+  collectedByStaff   StaffUser? @relation("WalkInCollectedBy", fields: [collectedByStaffId], references: [id], onDelete: SetNull)
+  collectedByName    String? // snapshot of the staff member's name at collection time, kept even if the staff account is later removed
+  createdAt          DateTime @default(now())
+
+  @@index([campaignId])
+  @@index([collectedByStaffId]) // GO-14
+}
+
+// General-purpose company contact database — bulk-uploaded through the
+// Master Data "Walk-ins" tab's "Company Data" import option, for contact
+// lists that don't belong to any one specific event (unlike WalkIn, which
+// always requires a real campaignId). Deliberately NOT tied to Campaign by
+// a foreign key: eventName below is a free-text label the uploader can
+// optionally note per row (e.g. an event that predates this platform, or
+// isn't tracked here at all), never a relation, so this table can never be
+// emptied by an onDelete: Cascade the way WalkIn would be.
+model CompanyContact {
+  id             String   @id @default(cuid())
+  fullName       String
+  mobile         String
+  age            Int?
+  gender         String?
+  eventName      String? // free-text only — see model doc comment above
+  notes          String?
+  sourceName     String? // where this row came from, e.g. "Old Paper Register" / "Instagram DMs" — set from the Import Existing Data panel's "Source Name" field, required at the panel/API level for every Company Data import (an optional per-row column in the sheet can override it per row), nullable here only so pre-existing rows imported before this field existed still read back fine
+  importedByName String? // "Bulk Import (<admin name>)" — who uploaded the batch this row came from
+  createdAt      DateTime @default(now())
+
+  @@index([mobile])
+}
+
+// Self-service event registration record. uniqueCode is what's shown/QR-encoded
+// to the participant and is what staff scan or type in at the door.
+// Lifecycle: PENDING -> APPROVED -> CHECKED_IN, with an optional
+// PENDING -> REJECTED branch. Every registration must be approved or
+// rejected by an admin or an assigned staff member before its QR/code is
+// ever disclosed to the participant (see the qrcode route and success
+// page) — checkin then only ever flips APPROVED -> CHECKED_IN, enforced
+// with a conditional update so a code can't be checked in twice.
+model EventRegistration {
+  id         String   @id @default(cuid())
+  campaignId String
+  campaign   Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  fullName   String
+  mobile     String // stored as +91XXXXXXXXXX, verified via Firebase phone OTP before this row is created
+  age        Int?
+  corporateEmail String? // mandatory at the API layer — free providers (Gmail/Yahoo/Outlook/…) rejected, see lib/email-domains.ts
+  linkedinUrl    String? // mandatory at the API layer, regex-validated LinkedIn profile URL
+  customFields Json? // { [fieldId]: value } — answers to the campaign's eventCustomFields
+  uniqueCode String   @unique // human-enterable + QR-encoded single-use check-in code, e.g. "8XK293R4"
+  // R2-14: same reasoning as Order.publicToken — the public success/QR
+  // routes for this registration were addressed by primary-key cuid.
+  publicToken String  @unique @default(uuid())
+
+  status      String    @default("PENDING") // "PENDING" | "APPROVED" | "REJECTED" | "CHECKED_IN"
+  approvedAt         DateTime?
+  approvedByStaffId  String?
+  approvedByStaff    StaffUser? @relation("RegistrationApprovedBy", fields: [approvedByStaffId], references: [id], onDelete: SetNull)
+  approvedByName     String? // snapshot — "Admin" for admin-panel approvals, or the staff member's name; survives staff account removal
+
+  checkedInAt     DateTime?
+  checkedInByStaffId String?
+  checkedInByStaff   StaffUser? @relation("RegistrationCheckedInBy", fields: [checkedInByStaffId], references: [id], onDelete: SetNull)
+  checkedInByName    String? // snapshot, survives staff account removal
+
+  createdAt DateTime @default(now())
+
+  // Native ticket orders placed after this registration's OTP step — see
+  // Order.eventRegistrationId. One registration can have multiple orders
+  // if the participant buys tickets more than once (e.g. retrying after a
+  // failed payment), so this is intentionally one-to-many, not one-to-one.
+  orders Order[]
+
+  @@unique([campaignId, mobile])
+  @@index([campaignId])
+  @@index([campaignId, status])
+  @@index([approvedByStaffId]) // GO-14
+  @@index([checkedInByStaffId]) // GO-14
+}
+
+model Question {
+  id         String @id @default(cuid())
+  campaignId String
+  campaign   Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  order      Int
+  text       String
+  optionA    String
+  optionB    String
+  optionC    String
+  optionD    String
+  correct    String // "A" | "B" | "C" | "D"
+
+  @@index([campaignId])
+}
+
+model Participant {
+  id         String   @id @default(cuid())
+  campaignId String
+  campaign   Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  fullName   String
+  mobile     String // stored as +91XXXXXXXXXX
+  createdAt  DateTime @default(now())
+
+  attempt Attempt?
+
+  @@unique([campaignId, mobile])
+  @@index([campaignId])
+}
+
+model Attempt {
+  id             String   @id @default(cuid())
+  campaignId     String
+  participantId  String   @unique
+  participant    Participant @relation(fields: [participantId], references: [id], onDelete: Cascade)
+  status         String   @default("IN_PROGRESS") // "IN_PROGRESS" | "SUBMITTED"
+  totalQuestions Int
+  correctCount   Int      @default(0)
+  incorrectCount Int      @default(0)
+  score          Int      @default(0)
+  percentage     Float    @default(0)
+  answers        String? // JSON-encoded map of questionId -> selected option
+  rewardWon      String? // set for SPIN_WHEEL campaigns — the label of the segment the participant landed on
+  startedAt      DateTime @default(now())
+  submittedAt    DateTime?
+
+  // Set once (never on every subsequent write) when this attempt's
+  // registration completed via a Dual-Screen Spin Wheel QR scan — see
+  // WheelDisplaySession below. Null for every plain mobile-only attempt,
+  // which is every attempt that existed before this feature and most
+  // attempts even on a campaign with the toggle on. Nullable/optional on
+  // purpose: registration always succeeds even if the display session has
+  // expired by the time the form is submitted (see the register route's own
+  // comment) — the attempt just silently stays mobile-only in that case.
+  displaySessionId String?
+  displaySession    WheelDisplaySession? @relation(fields: [displaySessionId], references: [id], onDelete: SetNull)
+
+  // Present only when the slice this attempt landed on was configured with
+  // requiresClaim — i.e. the prize is physically handed over at a counter.
+  // Null for every quiz attempt and for every wheel attempt whose slice is
+  // self-service ("Better luck next time", an instantly-applied coupon).
+  rewardClaim RewardClaim?
+
+  @@index([campaignId])
+  @@index([campaignId, score])
+  @@index([displaySessionId])
+}
+
+// One row per physical "big screen" (TV/LED/projector) an admin/partner has
+// opened for a SPIN_WHEEL campaign with externalScreenEnabled = true — see
+// Campaign.externalScreenEnabled above. A customer scans this row's QR code
+// (encoding /campaign/{code}?display={id}) with their own phone, which
+// claims the session (READY -> CONNECTED) before they even see the
+// registration form, so a second phone scanning the same QR while this one
+// is in the middle of registering/spinning can't take over the screen —
+// see lib/wheel-display.ts for the atomic claim logic.
+//
+// The row's id is the whole access control, same "unguessable cuid is the
+// secret" convention already used for ticket/order links (see
+// app/api/public/orders/[id]/route.ts's own comment) — there's no separate
+// signed token. "Regenerate" (spec section 26) is just creating a new row
+// and abandoning the old id, not rotating a token on this one.
+//
+// Deliberately does NOT duplicate any wheel configuration (image, segments,
+// weights, maxWinners) — those stay solely on Campaign, read fresh by both
+// the mobile page and the display page. This table only ever tracks *state*
+// for one physical screen: who's currently connected, and the one
+// authoritative spin result, mirrored here the moment the real spin route
+// decides it (never computed independently).
+model WheelDisplaySession {
+  id         String   @id @default(cuid())
+  campaignId String
+  campaign   Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+
+  // "READY" (showing the QR) | "CONNECTED" (a customer scanned and is on the
+  // details/OTP form) | "SPINNING" | "RESULT" (holding the reveal for 5s).
+  // There's no stored "RESETTING" state — the display's own read
+  // (lib/wheel-display.ts) lazily flips RESULT -> READY once the 5-second
+  // hold has elapsed, the same "advance on read, no cron" pattern already
+  // used by lib/ticket-phases.ts#syncTicketType().
+  status String @default("READY")
+
+  // A fresh random value stamped every time this session (re)enters READY
+  // (including at creation) — embedded in the customer-facing QR's join URL
+  // and required to match on connect (see lib/wheel-display.ts#claimDisplaySession).
+  // This is what makes "generate a unique QR code every time" concrete: an
+  // old, previously-scanned/cached/screenshotted QR image encodes yesterday's
+  // token, so scanning it again gets a clear "this QR has expired, scan the
+  // screen again" instead of colliding with (or silently reusing) whatever
+  // session is live right now. The session id itself stays stable — that's
+  // still the URL staff bookmark for "Open Display Screen" — only this token
+  // rotates.
+  joinToken String @default(cuid())
+
+  // Set the moment a customer's scan claims this session (before they've
+  // necessarily finished registering) — drives the 2-minute abandoned-scan
+  // timeout (spec section 20), enforced the same lazy-on-read way.
+  connectedAt DateTime?
+
+  // Fast "who's connected right now" pointer, set once the connected
+  // customer's registration actually completes (the `attempts` relation
+  // below is Prisma's required back-reference for Attempt.displaySession,
+  // not something queried directly — a session only ever has one real
+  // attempt connected to it at a time, this column is the read path).
+  currentAttemptId String?
+
+  // The one authoritative result for the current spin — written by the
+  // exact same Prisma transaction that decides the outcome in
+  // app/api/public/campaigns/[code]/spin/route.ts, never computed here.
+  // spinDurationMs is stored per-row (not just a shared constant) so the
+  // display and mobile page can never drift even if that constant is ever
+  // tuned differently between an old deployed client and a new one.
+  spinSegmentIndex Int?
+  spinRewardWon    String?
+  spinStartedAt    DateTime?
+  spinDurationMs   Int?
+  // Stamped by the lazy SPINNING -> RESULT transition on read (not at spin
+  // time) — this is what the 5-second hold is measured from.
+  resultShownAt DateTime?
+
+  // Optional friendly label ("Main Entrance LED") shown in the management
+  // list once a campaign has more than one screen open at once.
+  label String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  attempts Attempt[]
+
+  @@index([campaignId])
+  @@index([campaignId, status])
+}
+
+// One physical gift waiting to be handed over, created the moment a spin
+// lands on a slice the organiser marked `requiresClaim` (see
+// Campaign.wheelSegments above). The participant's result page reveals
+// `uniqueCode` — as text and as a QR — a few seconds after the wheel
+// settles, and a staff member on the Gift Counter tool
+// (/staff/{campaignId}/rewards) scans or types it when they hand the prize
+// over, flipping ISSUED -> REDEEMED.
+//
+// Deliberately its own table rather than more columns on Attempt: the
+// redemption lifecycle (who handed it over, when, and the single-use
+// guarantee under two staff scanning at once) is the same shape as
+// Ticket/EventRegistration check-in, and keeping it separate means a wheel
+// with no counter-collected slices writes no rows here at all.
+//
+// `uniqueCode` follows the same alphabet and length as event registration
+// and ticket codes (lib/event-code.ts) so it is short enough to read off a
+// phone screen and key in by hand at a noisy counter.
+model RewardClaim {
+  id         String   @id @default(cuid())
+  campaignId String
+  campaign   Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+
+  // One claim per attempt — a participant only ever gets one spin, so a
+  // second row here would mean a duplicated prize.
+  attemptId String  @unique
+  attempt   Attempt @relation(fields: [attemptId], references: [id], onDelete: Cascade)
+
+  uniqueCode String @unique
+
+  // Snapshotted from the winning segment's label at issue time rather than
+  // read back through the attempt: the organiser can rename a slice later,
+  // and the counter must hand over what was actually promised.
+  rewardLabel String
+
+  // "ISSUED" (not yet collected) | "REDEEMED" (handed over).
+  status String @default("ISSUED")
+
+  redeemedAt        DateTime?
+  redeemedByStaffId String?
+  redeemedByName    String?
+
+  createdAt DateTime @default(now())
+
+  @@index([campaignId])
+  @@index([campaignId, status])
+}
+
+// ---------------------------------------------------------------------------
+// Event Partner org structure, native ticketing (phases/groups/gates/orders),
+// tracking links, and analytics — added together as one feature set. See the
+// schema-wide comment at the top of this file: everything "enum-like" below
+// follows the same convention as the rest of the file (plain String columns,
+// allowed values documented in a comment + enforced by lib/validators.ts),
+// not real Postgres enums.
+// ---------------------------------------------------------------------------
+
+// The tenant boundary for Event Partners (bands, promoters, venues, event
+// companies who run their own events independently of platform staff). A
+// StaffUser with role EVENT_PARTNER or PARTNER_ADMIN belongs to exactly one
+// Organization; a Campaign optionally belongs to one Organization (null on
+// every campaign that exists today, and on every campaign a platform Admin
+// creates going forward — this column is opt-in, not a breaking change).
+//
+// Company profile + status fields added by the Event Partner portal feature
+// set — every field below is nullable/defaulted so the row a platform Admin
+// creates today (just `name`) keeps working unchanged; `companySetupCompletedAt`
+// is what the first-login redirect (Settings -> Company Setup) checks.
+model Organization {
+  id        String   @id @default(cuid())
+  name      String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // ---- Company profile (spec section 2: First Login - Company Setup) ----
+  logoUrl         String?
+  contactName     String?
+  contactMobile   String?
+  contactEmail    String?
+  businessAddress String?
+  city            String?
+  state           String?
+  pincode         String?
+  website         String?
+
+  // GST — only meaningful when gstApplicable is true. Distinct from the
+  // platform-wide SiteSettings GST identity: that's ASBL's own invoicing
+  // entity for events it runs directly; this is the PARTNER's own GST
+  // details, informational on the company profile (an event's actual tax
+  // treatment/invoicing still runs through Campaign/TicketType + the
+  // platform SiteSettings invoicing entity, unchanged by this feature).
+  gstApplicable        Boolean @default(false)
+  gstin                String?
+  gstLegalName         String?
+  gstRegisteredAddress String?
+  gstState             String?
+  gstStateCode         String?
+
+  instagramUrl  String?
+  facebookUrl   String?
+  youtubeUrl    String?
+  supportEmail  String?
+  supportMobile String?
+
+  // Event Defaults (spec section 17) — prefilled onto a new event's
+  // Terms & Conditions field when the Event Partner creates it; the
+  // company's own support email/phone/GST above double as the other
+  // "defaults" the spec calls out, rather than duplicating those same
+  // three fields under a second name.
+  defaultTermsAndConditions String?
+
+  // "ACTIVE" | "SUSPENDED" | "DISABLED" — see lib/permissions-constants.ts
+  // ORGANIZATION_STATUSES. Checked by requireAdminSession() (a suspended/
+  // disabled partner's staff can't sign in to the portal at all) and by the
+  // campaign create/golive routes. Existing ticket sales on an already-LIVE
+  // event are a separate decision (Campaign.salesPaused below) — suspending
+  // the account does not by itself pull live tickets off sale.
+  status                   String    @default("ACTIVE")
+  // Set once the required company-profile fields are all filled in and
+  // saved — null means the first-login redirect to Settings -> Company
+  // Setup is still active and event creation stays blocked.
+  companySetupCompletedAt DateTime?
+
+  members   StaffUser[]
+  campaigns Campaign[]
+  registrationForms RegistrationForm[]
+  luckyDraws        LuckyDraw[]
+
+  @@index([status])
+}
+
+// A physical entry point for a campaign — "Gate A", "VIP Gate", etc. Ticket
+// types are linked to the gate(s) their holders may enter through (via
+// TicketTypeGate); Gate Staff are linked to the gate(s) they may scan for
+// (via StaffGateAssignment). Deliberately soft-deletable only (`active`) —
+// once a gate has any ticket types or staff attached in a live event, admins
+// should disable it rather than delete it, so historical check-in data keeps
+// its gate reference.
+model Gate {
+  id          String   @id @default(cuid())
+  campaignId  String
+  campaign    Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  name        String
+  code        String // short internal code, unique per campaign, e.g. "GATE_A"
+  description String?
+  active      Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  ticketTypes      TicketTypeGate[]
+  staffAssignments StaffGateAssignment[]
+  tickets          Ticket[]
+  layoutElements   EventLayoutElement[]
+
+  @@unique([campaignId, code])
+  @@index([campaignId])
+}
+
+// A sellable ticket category for a campaign — "General", "VIP". Pricing and
+// inventory live one level down, on TicketPhase (a ticket type always has at
+// least one phase; simple non-phased events just get a single always-active
+// "Regular" phase created automatically).
+model TicketType {
+  id          String   @id @default(cuid())
+  campaignId  String
+  campaign    Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  name        String
+  description String?
+  // Admin toggle from spec section 6 ("Show upcoming phase pricing"): when
+  // false, the public ticket-selection screen shows the next phase's name
+  // and start date but hides its price.
+  showUpcomingPhasePricing Boolean @default(true)
+  active                   Boolean @default(true)
+
+  // ---- GST, per ticket type (optional override) ----
+  // gstEnabled here means "an admin set this type's rate deliberately", NOT
+  // "this type is taxed". When false the type simply follows the event's own
+  // rate (Campaign above) — which is the normal case. The distinction is
+  // what lets a single type be pinned at 0% without the event rate silently
+  // overwriting it on the next read.
+  //
+  // Rates in basis points (1% = 100bp) — see the Campaign GST block above
+  // for why.
+  //
+  // `priceIncludesGst` decides how TicketPhase.price is interpreted, and
+  // it is the single most important flag here:
+  //   true  -> price is the all-in amount the customer pays; the taxable
+  //            value and CGST/SGST are BACKED OUT of it (₹1,000 at 9+9%
+  //            = ₹847.46 taxable + ₹76.27 + ₹76.27).
+  //   false -> price is the taxable value; CGST/SGST are ADDED ON TOP
+  //            (₹1,000 at 9+9% = ₹1,180 payable).
+  // Both modes are computed by one function (lib/gst.ts#computeGstBreakdown)
+  // so the storefront, the checkout route and the GSTR export can never
+  // disagree about what a ticket's tax actually was.
+  gstEnabled       Boolean @default(false)
+  cgstRateBp       Int     @default(0)
+  sgstRateBp       Int     @default(0)
+  priceIncludesGst Boolean @default(true)
+  hsnSacCode       String?
+
+  createdAt                DateTime @default(now())
+  updatedAt                DateTime @updatedAt
+
+  phases         TicketPhase[]
+  gates          TicketTypeGate[]
+  coupons        CouponTicketType[]
+  layoutElements EventLayoutElement[]
+
+  @@index([campaignId])
+}
+
+// Join table: which gate(s) a ticket type's holders may enter through. A
+// single row = one valid gate; a ticket type with one row behaves like
+// "assigned to one gate", multiple rows like "allows multiple valid gates" —
+// both cases from spec section 8 are just this same table.
+model TicketTypeGate {
+  id           String     @id @default(cuid())
+  ticketTypeId String
+  ticketType   TicketType @relation(fields: [ticketTypeId], references: [id], onDelete: Cascade)
+  gateId       String
+  gate         Gate       @relation(fields: [gateId], references: [id], onDelete: Cascade)
+  createdAt    DateTime   @default(now())
+
+  @@unique([ticketTypeId, gateId])
+  @@index([gateId])
+}
+
+// A time-boxed pricing/allocation window within a TicketType — "Super Early
+// Bird", "Early Bird", "Regular". `sequence` orders phases within their
+// ticket type so "the next phase" (for auto-advance and the public "NEXT
+// PHASE" preview) is unambiguous. `scheduledStartAt`/`scheduledEndAt` are
+// the admin-configured window; `activatedAt` is when the phase actually
+// went ACTIVE, which can be earlier than scheduledStartAt when the previous
+// phase sold out with autoAdvanceEnabled on (spec section 5) — keeping both
+// means the schedule the admin set is never silently overwritten.
+// `soldCount` is only ever changed inside the same DB transaction that
+// creates/settles an Order, using a conditional update guarded by remaining
+// allocation, so it can never exceed `allocation` (see checkout service —
+// this mirrors the existing atomic-updateMany pattern in the QR check-in
+// route, which is the one other place in this codebase that has to prevent
+// a similar race).
+model TicketPhase {
+  id                 String   @id @default(cuid())
+  ticketTypeId       String
+  ticketType         TicketType @relation(fields: [ticketTypeId], references: [id], onDelete: Cascade)
+  name               String
+  description        String?
+  scheduledStartAt   DateTime
+  scheduledEndAt     DateTime
+  activatedAt        DateTime?
+  allocation         Int
+  soldCount          Int      @default(0)
+  price              Int // rupees
+  maxPerOrder        Int?
+  // "UPCOMING" | "ACTIVE" | "SOLD_OUT" | "COMPLETED" | "DISABLED"
+  status             String   @default("UPCOMING")
+  autoAdvanceEnabled Boolean  @default(false)
+  sequence           Int
+  groupTicketsEnabled Boolean @default(false)
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  groupPackages GroupTicketPackage[]
+  reservations  TicketInventoryReservation[]
+  orders        Order[]
+  tickets       Ticket[]
+  coupons       CouponTicketPhase[]
+
+  @@unique([ticketTypeId, sequence])
+  @@index([ticketTypeId, status])
+}
+
+// An optional bundle-pricing package within a phase — "Group of 5" at
+// ₹2,999 instead of 5x the regular price. IMPORTANT: this is a pricing
+// bundle only, never a separate inventory pool — a purchase of this package
+// consumes `personCount` tickets directly from its parent TicketPhase's
+// allocation (see TicketPhase.soldCount comment above). `finalPrice` is
+// always stored explicitly (computed from discountType/discountValue at
+// save time, or entered directly for CUSTOM_PRICE) so a later price/discount
+// edit here never silently changes what a past Order is recorded as having
+// charged.
+model GroupTicketPackage {
+  id            String   @id @default(cuid())
+  ticketPhaseId String
+  // Cascade (was Restrict): a group-ticket package is config attached to a
+  // phase, so it must be removable together with its phase — otherwise
+  // deleting the phase's event fails with a FK violation on this row.
+  ticketPhase   TicketPhase @relation(fields: [ticketPhaseId], references: [id], onDelete: Cascade)
+  name          String
+  personCount   Int
+  // "FIXED_AMOUNT" | "PERCENTAGE" | "CUSTOM_PRICE"
+  discountType  String
+  discountValue Int? // rupees or percentage depending on discountType; null when CUSTOM_PRICE
+  finalPrice    Int
+  maxPerOrder   Int?
+  active        Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  reservations TicketInventoryReservation[]
+  orders       Order[]
+
+  @@index([ticketPhaseId])
+}
+
+// Which staff member may scan/check in tickets at which gate(s). Separate
+// from StaffAssignment (which scopes a staff member to a *campaign*) —
+// this further restricts a Gate Staff (or any staff granted the
+// MANAGE_CHECKIN permission) member to specific gates *within* that
+// campaign. A Gate Staff member with no rows here can't check anyone in
+// anywhere, by design (spec section 8: "should not be able to validate a
+// Gate B-only ticket unless explicitly granted permission").
+model StaffGateAssignment {
+  id        String    @id @default(cuid())
+  staffId   String
+  staff     StaffUser @relation(fields: [staffId], references: [id], onDelete: Cascade)
+  gateId    String
+  gate      Gate      @relation(fields: [gateId], references: [id], onDelete: Cascade)
+  createdAt DateTime  @default(now())
+
+  @@unique([staffId, gateId])
+  @@index([gateId])
+}
+
+// A short-lived hold on ticket inventory, created the moment a customer
+// starts checkout and consumed (-> Order) or released (-> back to available)
+// once payment settles or the hold's `expiresAt` passes. `quantity` is the
+// number of individual tickets held — a Group of 5 reservation holds
+// quantity=5, still against the same TicketPhase pool, never a separate
+// count. Nothing reads "available inventory" as anything other than
+// `allocation - soldCount - (sum of quantity across HELD, non-expired
+// reservations for this phase)`, computed inside the same transaction that
+// creates a new reservation, so two customers racing for the last few
+// tickets can never both succeed.
+model TicketInventoryReservation {
+  id                   String   @id @default(cuid())
+  ticketPhaseId        String
+  ticketPhase          TicketPhase @relation(fields: [ticketPhaseId], references: [id], onDelete: Cascade)
+  groupTicketPackageId String?
+  groupTicketPackage   GroupTicketPackage? @relation(fields: [groupTicketPackageId], references: [id], onDelete: SetNull)
+  sessionId            String // client checkout/session id — correlates repeated attempts before an Order exists
+  quantity             Int
+  // "HELD" | "CONSUMED" | "RELEASED" | "EXPIRED"
+  status               String   @default("HELD")
+  orderId              String?  @unique
+  order                Order?   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  expiresAt            DateTime
+  createdAt            DateTime @default(now())
+
+  @@index([ticketPhaseId, status])
+  @@index([expiresAt])
+  @@index([groupTicketPackageId]) // GO-14
+}
+
+// A trackable promotional link ("WhatsApp Promotion", "Influencer A") —
+// spec section 3. `slug` is the short code used in the public trackable URL
+// (e.g. /go/<slug>, which 302-redirects to the campaign after logging a
+// TRACKING_LINK_CLICK AnalyticsEvent and stamping UTM/first-touch onto the
+// visitor's AnalyticsSession). Per-link stats (clicks/visitors/purchases/
+// revenue) are always computed live from AnalyticsEvent/Order, never stored
+// as a counter here, so they can't drift or double-count a page refresh.
+model TrackingLink {
+  id         String   @id @default(cuid())
+  campaignId String
+  campaign   Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  name       String
+  slug       String   @unique
+  utmSource   String?
+  utmMedium   String?
+  utmCampaign String?
+  utmContent  String?
+  utmTerm     String?
+  createdByStaffId String?
+  createdByStaff   StaffUser? @relation(fields: [createdByStaffId], references: [id], onDelete: SetNull)
+  active     Boolean  @default(true)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  analyticsEvents AnalyticsEvent[]
+  orders          Order[]
+
+  @@index([campaignId])
+  @@index([createdByStaffId]) // GO-14
+}
+
+// A native ticket purchase. Replaces the EventDesk embed as the source of
+// truth for pricing/inventory/payment for campaigns using native ticketing.
+// `eventRegistrationId`/`customerId` are both nullable and buyer identity is
+// always additionally snapshotted onto buyerName/buyerMobile/buyerEmail
+// directly, matching this codebase's existing convention (see WalkIn/
+// EventRegistration's *ByName snapshot fields) of never losing a record's
+// meaning if a related account is later removed. `status` only ever moves
+// PENDING -> PAYMENT_INITIATED -> PAID (or -> FAILED/EXPIRED) based on a
+// verified Razorpay webhook signature — never a frontend redirect alone
+// (spec rule #12). TicketPhase/GroupTicketPackage relations use
+// onDelete: Restrict — once an Order references a phase, that phase can no
+// longer be hard-deleted (disable it via status="DISABLED" instead), so a
+// sold ticket's price/phase history is never left dangling.
+model Order {
+  id                   String   @id @default(cuid())
+  campaignId           String
+  campaign             Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  ticketPhaseId        String
+  ticketPhase          TicketPhase @relation(fields: [ticketPhaseId], references: [id], onDelete: Restrict)
+  groupTicketPackageId String?
+  groupTicketPackage   GroupTicketPackage? @relation(fields: [groupTicketPackageId], references: [id], onDelete: SetNull)
+  eventRegistrationId  String?
+  eventRegistration    EventRegistration? @relation(fields: [eventRegistrationId], references: [id], onDelete: SetNull)
+  customerId           String?
+  customer             Customer? @relation(fields: [customerId], references: [id], onDelete: SetNull)
+
+  // R2-14: the unauthenticated public order/QR routes were addressing
+  // orders by their primary key — a cuid v1, which is collision-resistant
+  // but not unpredictable (timestamp + counter + machine fingerprint + a
+  // short random block), while the design assumed an unguessable id was
+  // the whole access control. This is a genuinely high-entropy token
+  // instead, used ONLY for that public lookup — never exposed as `id`.
+  publicToken String  @unique @default(uuid())
+  buyerName   String
+  buyerMobile String
+  buyerEmail  String?
+
+  quantity    Int // total individual tickets (personCount if a group package, else tickets selected)
+  unitPrice   Int // per-ticket price at time of purchase, whole rupees, as listed
+  // Legacy whole-rupee columns. Kept and still maintained (rounded from the
+  // paise columns below) because the revenue dashboards, tracking-link
+  // stats and analytics exports all sum them — but they are NOT the money
+  // of record any more. Anything that has to be exactly right (what
+  // Razorpay is asked to charge, what goes on a tax invoice, what lands in
+  // the GSTR-1 return) reads the *Paise columns instead.
+  subtotal    Int
+  taxAmount   Int @default(0)
+  totalAmount Int
+
+  // ---- Money of record, in paise ----
+  // GST on a ₹999 ticket is ₹76.20 — rupee-integer columns silently
+  // discard that 20 paise, and across a few thousand tickets the discarded
+  // remainder is exactly the kind of mismatch that makes a GSTR-1 return
+  // fail reconciliation against the payment gateway's settlement report.
+  // So every amount that participates in the tax calculation is stored in
+  // paise as an integer: exact, no floating point, and directly comparable
+  // to Razorpay's own paise-denominated amounts.
+  //
+  // Invariant, asserted at write time in lib/gst.ts:
+  //   taxableValuePaise + cgstAmountPaise + sgstAmountPaise = totalPaise
+  // and  grossListedPaise - discountPaise = totalPaise (inclusive pricing)
+  //   or grossListedPaise - discountPaise = taxableValuePaise (exclusive).
+  grossListedPaise  Int @default(0) // sum of listed prices before any discount
+  discountPaise     Int @default(0) // coupon discount actually granted
+  taxableValuePaise Int @default(0) // GST "taxable value" — the assessable amount
+  cgstRateBp        Int @default(0) // rate snapshot: the ticket type's rate can change later, this order's tax cannot
+  sgstRateBp        Int @default(0)
+  cgstAmountPaise   Int @default(0)
+  sgstAmountPaise   Int @default(0)
+  totalPaise        Int @default(0) // exactly what the customer is charged
+  // Snapshots of how this order was rated, so an invoice reprinted a year
+  // later reproduces the original document rather than today's settings.
+  gstApplied        Boolean @default(false)
+  priceIncludedGst  Boolean @default(false)
+  hsnSacCode        String?
+  placeOfSupplyCode String?
+  placeOfSupplyName String?
+  sellerGstin       String?
+
+  // Tax invoice number, assigned once and only once, at the moment the
+  // order actually becomes PAID — never at order creation, because a
+  // PENDING order that is abandoned must not consume a number and leave a
+  // gap in the series.
+  invoiceNumber String?   @unique
+  invoiceSeq    Int?
+  invoicedAt    DateTime?
+
+  // Coupon snapshot. couponCode is stored flat alongside the relation for
+  // the same reason buyerName is: the coupon row may be deleted or renamed
+  // later, and this order's history must still read correctly.
+  couponId   String?
+  coupon     Coupon? @relation(fields: [couponId], references: [id], onDelete: SetNull)
+  couponCode String?
+
+  // "PENDING" | "PAYMENT_INITIATED" | "PAID" | "FAILED" | "EXPIRED" | "REFUNDED"
+  // | "CANCEL_PENDING" | "CANCELLED"
+  // CANCEL_PENDING is a brief, atomically-claimed transitional state used
+  // only by lib/refunds.ts#cancelOrder — it exists purely so two concurrent
+  // cancel requests for the same order can't both win the "still PAID" claim
+  // and both call Razorpay's refund API. CANCELLED is the terminal state for
+  // an in-app cancellation (customer or admin initiated, see cancelledByRole
+  // below) — distinct from REFUNDED, which stays reserved for a refund
+  // Razorpay reports via webhook with no cancellation ever requested here
+  // (e.g. an admin processing a refund directly in the Razorpay Dashboard).
+  status String @default("PENDING")
+
+  razorpayOrderId      String? @unique
+  razorpayPaymentId    String?
+  razorpaySignature    String?
+  paymentFailureReason String?
+
+  // ---- Cancellation & refund (lib/refunds.ts#cancelOrder) ----
+  // Only ever set once, by the single cancellation this order can ever go
+  // through — "whole order only", no partial/per-ticket cancellation.
+  cancelledAt          DateTime?
+  cancelReason         String?
+  // "CUSTOMER" | "ADMIN" — who actually clicked cancel, for the admin
+  // Registrations table to distinguish a self-service cancellation from one
+  // staff placed on the customer's behalf (e.g. a phone request).
+  cancelledByRole      String?
+  // What was actually requested from Razorpay, in paise — the ticket price
+  // minus the platform's configured gateway-fee deduction (SiteSettings.
+  // refundGatewayFeeBp), NOT necessarily order.totalPaise. Null until a
+  // cancellation happens; 0 is a valid, distinct value (fee deduction ate
+  // the entire refund).
+  refundInitiatedPaise Int?
+  razorpayRefundId     String?
+
+  trackingLinkId String?
+  trackingLink   TrackingLink? @relation(fields: [trackingLinkId], references: [id], onDelete: SetNull)
+
+  createdAt DateTime  @default(now())
+  paidAt    DateTime?
+  updatedAt DateTime  @updatedAt
+
+  tickets           Ticket[]
+  reservation       TicketInventoryReservation?
+  couponRedemption  CouponRedemption?
+  refunds           Refund[]
+
+  @@index([campaignId, status])
+  @@index([ticketPhaseId])
+  @@index([customerId])
+  @@index([trackingLinkId])
+  @@index([campaignId, status, paidAt])
+  @@index([couponId])
+  // Supports the Super Admin Master Data module's Bookings tab
+  // (app/api/admin/master-data/bookings/route.ts) — that query is
+  // deliberately NOT campaign-scoped (it spans every event on the
+  // platform), so the existing campaignId-prefixed indexes above don't
+  // help it; this is the one that does, for the common "every booking,
+  // optionally filtered by status, newest first" query.
+  @@index([status, createdAt])
+  @@index([eventRegistrationId]) // GO-14
+  @@index([groupTicketPackageId]) // GO-14
+}
+
+// One row per individual ticket — a Group of 5 Order produces 5 Ticket rows,
+// each with its own QR code and check-in state, so "how many tickets have
+// actually been scanned" is always an exact count, never an estimate from
+// Order.quantity. `gateId` is snapshotted at issue time from the ticket
+// type's allowed gate(s) (TicketTypeGate) — if a ticket type allows more
+// than one gate, this is whichever gate was assigned at issue time (first
+// valid gate by default; a future admin tool could let the buyer/staff pick
+// one, out of scope for this phase).
+model Ticket {
+  id            String   @id @default(cuid())
+  orderId       String
+  order         Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  campaignId    String
+  // GO-03b: Restrict, not Cascade — a Ticket is a sold admission and part of
+  // the financial record. A campaign only ever has tickets once it has a paid
+  // (or free-but-finalized) order, which the DELETE route's app-layer guard
+  // already refuses to hard-delete. This is the DB-level backstop: even a
+  // future code path that forgets that guard cannot destroy issued tickets by
+  // deleting the campaign. Legitimate hard-deletes (no paid orders) have no
+  // tickets, so this never blocks them.
+  campaign      Campaign @relation(fields: [campaignId], references: [id], onDelete: Restrict)
+  ticketPhaseId String
+  ticketPhase   TicketPhase @relation(fields: [ticketPhaseId], references: [id], onDelete: Restrict)
+  gateId        String?
+  gate          Gate?    @relation(fields: [gateId], references: [id], onDelete: SetNull)
+
+  uniqueCode String @unique // QR/check-in code — same generation pattern as EventRegistration.uniqueCode
+
+  // "VALID" | "CHECKED_IN" | "VOID" | "REFUNDED"
+  status String @default("VALID")
+
+  checkedInAt        DateTime?
+  checkedInByStaffId String?
+  checkedInByStaff   StaffUser? @relation("TicketCheckedInBy", fields: [checkedInByStaffId], references: [id], onDelete: SetNull)
+  checkedInByName    String?
+
+  createdAt DateTime @default(now())
+
+  @@index([campaignId])
+  @@index([orderId])
+  @@index([campaignId, status])
+  @@index([ticketPhaseId]) // GO-14
+  @@index([checkedInByStaffId]) // GO-14
+  @@index([gateId]) // GO-14
+}
+
+// One row per refund attempt against an Order — introduced for the
+// cancellation/refund/postponement/event-cancellation feature set. Before
+// this, "was this order refunded" lived only as a couple of snapshot
+// columns directly on Order (refundInitiatedPaise, razorpayRefundId),
+// which can only ever represent ONE point-in-time fact and has no room for
+// a real state machine (initiated -> processing -> refunded/failed), a
+// reason taxonomy, gateway error detail, or a retry history — all of which
+// the refund reporting/retry requirements need. Order's own snapshot
+// columns are kept (same denormalized-snapshot convention this schema
+// already uses everywhere, e.g. WalkIn.collectedByName) and stay in sync
+// FROM this row, so nothing that already reads them breaks.
+//
+// campaignId is denormalized (same convention as CouponRedemption.campaignId)
+// so the Super Admin/Event Partner refund report can query/filter this
+// table directly without joining through Order for every row.
+model Refund {
+  id         String   @id @default(cuid())
+  orderId    String
+  order      Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  campaignId String
+  // GO-03b: Restrict, not Cascade — a Refund is a money-back record. It only
+  // exists for an order that was paid then refunded, so its campaign always
+  // has financial orders the DELETE route's app-layer guard already refuses to
+  // hard-delete. DB-level backstop; never blocks a legitimate (no-paid-orders)
+  // delete, which has no refunds.
+  campaign   Campaign @relation(fields: [campaignId], references: [id], onDelete: Restrict)
+
+  // "CUSTOMER_CANCELLATION" today. "EVENT_POSTPONED_CUSTOMER_REFUND" and
+  // "EVENT_CANCELLED" are added by the Postponement/Event-Cancellation
+  // phases — no schema change needed then, just new values written here.
+  reason String
+
+  // "NOT_APPLICABLE" (a free order — nothing to refund) | "INITIATED" (row
+  // created, Razorpay not yet called) | "PROCESSING" (Razorpay accepted the
+  // refund request; not yet confirmed) | "REFUNDED" (the refund.processed
+  // webhook confirmed it) | "FAILED" (the Razorpay call itself threw, or
+  // refund.failed arrived — retryable, see requestedByRole/attemptedAt
+  // below and app/api/admin/refunds/[refundId]/retry).
+  status String @default("INITIATED")
+
+  originalAmountPaise Int // Order.totalPaise at the moment this refund was created
+  deductionPaise      Int // gateway-fee (or other) deduction — 0 for a full refund (event-cancellation phase)
+  refundAmountPaise   Int // originalAmountPaise - deductionPaise
+
+  razorpayPaymentId String?
+  razorpayRefundId  String?
+
+  // Who/what triggered this refund — "CUSTOMER" | "ADMIN" | "SYSTEM" (the
+  // last for a future bulk event-cancellation trigger, not a person
+  // clicking a per-order button).
+  requestedByRole String
+  requestedByName String?
+  reasonNote      String?
+
+  failureReason       String?
+  failureGatewayError Json?
+  attemptedAt         DateTime?
+
+  requestedAt DateTime  @default(now())
+  processedAt DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([orderId])
+  @@index([campaignId])
+  @@index([status])
+  @@index([reason])
+}
+
+// A discount coupon, scoped to one campaign. `code` is stored upper-cased
+// and is unique per campaign, so two different events can both run
+// "EARLYBIRD" without collision.
+//
+// Discount value is split into two explicitly-named columns rather than one
+// overloaded `value` whose meaning depends on `discountType` — a percentage
+// and a rupee amount are different units, and conflating them is how a
+// "20% off" coupon eventually gets read as "₹20 off" by some later caller.
+//
+// `redeemedCount` is COMMITTED usage, incremented the moment an order
+// claims the coupon (not at payment success), for exactly the same reason
+// TicketPhase.soldCount counts held reservations: it is the only way an
+// atomic conditional update can stop a limited coupon from being
+// over-redeemed by concurrent checkouts. A claim that never gets paid is
+// decremented back out when its order expires or fails, so abandoned
+// checkouts don't permanently burn coupon capacity.
+model Coupon {
+  id          String   @id @default(cuid())
+  campaignId  String
+  campaign    Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  code        String
+  description String?
+
+  // "PERCENTAGE" | "FLAT"
+  discountType String
+  // Basis points when PERCENTAGE (20% = 2000). Null when FLAT.
+  percentBp    Int?
+  // Paise when FLAT (₹250 = 25000). Null when PERCENTAGE.
+  flatPaise    Int?
+  // Upper bound on a PERCENTAGE discount — "20% off, up to ₹500". Null =
+  // uncapped. Ignored for FLAT coupons, which are already an absolute cap.
+  maxDiscountPaise Int?
+
+  // ---- Limits ----
+  // Every limit is nullable/zero-defaulted and means "no limit" when unset,
+  // so a coupon with nothing configured is simply an unrestricted discount.
+  minOrderPaise        Int  @default(0) // minimum order value to qualify
+  totalRedemptionLimit Int? // hard cap on redemptions across all customers
+  perCustomerLimit     Int? // cap per buyer, keyed on normalized mobile number
+  startsAt             DateTime?
+  endsAt               DateTime?
+  active               Boolean  @default(true)
+
+  // Committed redemptions (RESERVED + REDEEMED). See the note above.
+  redeemedCount Int @default(0)
+
+  createdByStaffId String?
+  createdByStaff   StaffUser? @relation("CouponCreatedBy", fields: [createdByStaffId], references: [id], onDelete: SetNull)
+  createdAt        DateTime   @default(now())
+  updatedAt        DateTime   @updatedAt
+
+  // Restriction lists. EMPTY means "applies to everything in this
+  // campaign" — a coupon is only narrowed once at least one row exists
+  // here, which keeps the common unrestricted case free of setup.
+  ticketTypes CouponTicketType[]
+  phases      CouponTicketPhase[]
+
+  redemptions CouponRedemption[]
+  orders      Order[]
+
+  @@unique([campaignId, code])
+  @@index([campaignId, active])
+  @@index([createdByStaffId]) // GO-14
+}
+
+// Restricts a coupon to specific ticket types. See Coupon.ticketTypes.
+model CouponTicketType {
+  id           String     @id @default(cuid())
+  couponId     String
+  coupon       Coupon     @relation(fields: [couponId], references: [id], onDelete: Cascade)
+  ticketTypeId String
+  ticketType   TicketType @relation(fields: [ticketTypeId], references: [id], onDelete: Cascade)
+
+  @@unique([couponId, ticketTypeId])
+  @@index([ticketTypeId])
+}
+
+// Restricts a coupon to specific pricing phases — finer than a ticket-type
+// restriction, e.g. a coupon valid only during "Early Bird". When a coupon
+// has rows in BOTH restriction tables, an order qualifies if it satisfies
+// either list (they widen, not narrow, each other) — see lib/coupons.ts.
+model CouponTicketPhase {
+  id            String      @id @default(cuid())
+  couponId      String
+  coupon        Coupon      @relation(fields: [couponId], references: [id], onDelete: Cascade)
+  ticketPhaseId String
+  ticketPhase   TicketPhase @relation(fields: [ticketPhaseId], references: [id], onDelete: Cascade)
+
+  @@unique([couponId, ticketPhaseId])
+  @@index([ticketPhaseId])
+}
+
+// The redemption history — one row per time a coupon was claimed by an
+// order, kept permanently including for claims that never completed. This
+// is deliberately a full audit trail rather than a bare counter: "who used
+// this coupon, when, on what order, for how much, and did it actually
+// convert" is the whole point of the history report, and a released or
+// expired claim is as informative as a successful one.
+//
+// Lifecycle mirrors TicketInventoryReservation exactly, which is the
+// pattern this codebase already uses for anything claimed before it's paid:
+//   RESERVED -> REDEEMED   payment succeeded
+//   RESERVED -> RELEASED   order failed/expired/was refunded; capacity returned
+// Only RESERVED and REDEEMED rows count against Coupon.redeemedCount.
+model CouponRedemption {
+  id         String   @id @default(cuid())
+  couponId   String
+  coupon     Coupon   @relation(fields: [couponId], references: [id], onDelete: Cascade)
+  campaignId String
+  campaign   Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  // One redemption per order, enforced at the DB level — this unique
+  // constraint is what makes a double-submitted checkout incapable of
+  // claiming the same coupon twice for one order.
+  orderId    String   @unique
+  order      Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  couponCode String // snapshot, survives the coupon being renamed or deleted
+
+  // Buyer identity snapshot — buyerMobile is also the key the per-customer
+  // limit counts on, stored normalized (digits only, last 10) so
+  // "+91 98765 43210" and "9876543210" are recognised as the same person.
+  customerId  String?
+  customer    Customer? @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  buyerName   String
+  buyerMobile String
+  buyerEmail  String?
+
+  discountPaise      Int
+  orderGrossPaise    Int // order value the discount was calculated against
+  orderTotalPaise    Int // what the customer actually paid after discount + GST
+
+  // "RESERVED" | "REDEEMED" | "RELEASED"
+  status        String    @default("RESERVED")
+  reservedAt    DateTime  @default(now())
+  redeemedAt    DateTime?
+  releasedAt    DateTime?
+  releaseReason String?
+
+  @@index([couponId, status])
+  @@index([couponId, buyerMobile, status])
+  @@index([campaignId, status])
+  @@index([customerId]) // GO-14
+}
+
+// One row per (campaign, visitor session) — first-touch and last-touch
+// source attribution for that visitor's activity on that specific campaign.
+// `sessionId` is a client-generated, cookie-persisted id (see
+// lib/analytics-events.ts); keying by [campaignId, sessionId] rather than
+// sessionId alone means the same device visiting two different events is
+// tracked independently, matching how the funnel/traffic-source reports are
+// always scoped to one campaign at a time.
+model AnalyticsSession {
+  id         String   @id @default(cuid())
+  campaignId String
+  campaign   Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  sessionId  String
+  userId     String? // Customer.id once identified during this session
+
+  firstSource         String?
+  firstMedium         String?
+  firstCampaign        String?
+  firstContent          String?
+  firstTerm              String?
+  firstReferrer            String?
+  firstTrackingLinkId        String?
+
+  lastSource   String?
+  lastMedium   String?
+  lastCampaign String?
+  lastReferrer String?
+  lastTrackingLinkId String?
+
+  // "MOBILE" | "DESKTOP" | "TABLET"
+  deviceType String?
+  // "ANDROID" | "IOS" | "OTHER"
+  platform   String?
+  browser    String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([campaignId, sessionId])
+  @@index([campaignId, createdAt])
+}
+
+// One row per tracked funnel event — see lib/analytics-events.ts for the
+// centralized, standardized `eventType` list (EVENT_PAGE_VIEW ...
+// CHECKIN_SUCCESS) instead of ad hoc strings scattered across components.
+// `ticketTypeId`/`ticketPhaseId`/`orderId` are deliberately plain, non-
+// relational columns (not Prisma @relation fields) — this is an append-only
+// event log expected to grow large, and it should never be blocked by, or
+// cascade-delete alongside, the Order/TicketPhase it references; query it
+// by those ids directly when building a report instead. `trackingLinkId` is
+// a real relation since the Tracking Links report (spec section 3) needs to
+// join against it directly. `metadata` intentionally excludes anything
+// sensitive — no raw payment details, no full mobile numbers/emails, per
+// spec section 17 ("Do NOT store unnecessary sensitive information").
+model AnalyticsEvent {
+  id         String   @id @default(cuid())
+  campaignId String
+  campaign   Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  sessionId  String
+  userId     String?
+
+  eventType String
+
+  ticketTypeId  String?
+  ticketPhaseId String?
+  orderId       String?
+
+  trackingLinkId String?
+  trackingLink   TrackingLink? @relation(fields: [trackingLinkId], references: [id], onDelete: SetNull)
+
+  source        String?
+  medium        String?
+  campaignParam String? // utm_campaign value — named to avoid clashing with the campaignId relation above
+  referrer      String?
+
+  deviceType String?
+  platform   String?
+  browser    String?
+
+  metadata Json?
+
+  createdAt DateTime @default(now())
+
+  @@index([campaignId, eventType, createdAt])
+  @@index([campaignId, sessionId])
+  @@index([trackingLinkId])
+}
+
+// A general-purpose audit trail for the higher-stakes actions introduced by
+// this feature set (phase created/activated, allocation changed, group
+// pricing changed, role/gate assignment changed, ...) — spec section 21.
+// Deliberately polymorphic (entityType/entityId as plain strings, no FK) so
+// one table covers every entity type without a constraint per model;
+// `campaignId` is denormalized for fast per-campaign audit queries when the
+// action is campaign-scoped. `actorId` is null for SYSTEM actions (e.g. a
+// phase auto-activating itself when the previous one sells out).
+model AuditLog {
+  id         String   @id @default(cuid())
+  actorId    String?
+  // "ADMIN" | "STAFF" | "SYSTEM"
+  actorType  String
+  actorName  String?
+  action     String
+  entityType String
+  entityId   String
+  campaignId String?
+  beforeJson Json?
+  afterJson  Json?
+  createdAt  DateTime @default(now())
+
+  @@index([entityType, entityId])
+  @@index([campaignId, createdAt])
+}
+
+// ---- On Ground Activities: Registrations ----
+
+/// A named, shareable sign-up form built in Admin -> On Ground Activities ->
+/// Registrations. Deliberately its own model rather than a column on
+/// Campaign: a form has its own name, its own expiry, its own public link
+/// and QR, and its own submissions, and it may belong to no event at all.
+model RegistrationForm {
+  id   String @id @default(cuid())
+  name String
+  /// Short public code — the shareable link is /f/<code> and the QR encodes
+  /// that same URL. Unique across the platform, like Campaign.code.
+  code String @unique
+  /// After this moment the public page stops accepting submissions and shows
+  /// a "closed" screen. Null = open indefinitely.
+  expiresAt DateTime?
+  /// The builder output: OTP toggle, logo, background images, fields and the
+  /// confirmation message. Shape and defensive parsing in
+  /// lib/activity-form.ts — stored as JSON so a new builder option needs no
+  /// migration.
+  config Json?
+  /// Owning Event Partner, when a partner built it. Null = platform-owned,
+  /// matching the Campaign.organizationId convention.
+  organizationId String?
+  organization   Organization? @relation(fields: [organizationId], references: [id], onDelete: SetNull)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  submissions RegistrationFormSubmission[]
+  /// At most one draw per form — the form's confirmation screen links to it,
+  /// and a second draw off the same responses would make that link ambiguous.
+  luckyDraw   LuckyDraw?
+
+  @@index([organizationId])
+}
+
+/// One person's completed form. THIS is where collected data lives.
+/// `values` is a { [fieldId]: string } map rather than columns, because the
+/// fields are admin-defined and differ per form; the field labels to read it
+/// back with live in RegistrationForm.config.
+model RegistrationFormSubmission {
+  id     String           @id @default(cuid())
+  formId String
+  form   RegistrationForm @relation(fields: [formId], references: [id], onDelete: Cascade)
+
+  mobile      String
+  /// Whether the number above was confirmed by OTP at submit time. False is
+  /// legitimate — the form's own Mobile Verification toggle may be off.
+  otpVerified Boolean @default(false)
+  values      Json
+
+  createdAt DateTime @default(now())
+
+  @@index([formId])
+  @@index([formId, createdAt])
+}
+
+/// An online lucky draw run over the responses to one registration form.
+///
+/// Deliberately has NO expiry, unlike the form that feeds it: the point of
+/// the shared link is that entrants keep coming back to it — before the draw
+/// to see the prizes and how many people are in, and after it to see who
+/// won. An admin closes it by hand (status "STOPPED") when it has served its
+/// purpose.
+model LuckyDraw {
+  id   String @id @default(cuid())
+  name String
+  /// Short public code — the landing page is /d/<code>, which is what the
+  /// form's confirmation message links entrants to.
+  code String @unique
+
+  /// The registration form whose responses are the entrants.
+  formId String           @unique
+  form   RegistrationForm @relation(fields: [formId], references: [id], onDelete: Cascade)
+
+  /// When the draw is scheduled to happen — asked for at form creation. This
+  /// is a published promise to entrants, not an automatic trigger: an admin
+  /// still presses Conduct Draw.
+  drawAt DateTime
+
+  /// "SCHEDULED" | "DRAWN" | "STOPPED". STOPPED is the manual off switch for
+  /// the shared link; it can be set before or after the draw itself.
+  status String @default("SCHEDULED")
+
+  /// [{ id, title, winnerCount, description? }] — see lib/lucky-draw.ts for
+  /// the shape and its defensive parsing. JSON so adding a prize attribute
+  /// needs no migration.
+  prizes Json?
+
+  /// Optional draw-specific artwork the admin uploads to customise the public
+  /// draw page (app/d/<code>), independent of the form's own images:
+  /// { logo: { url }, background: { webUrl, mobileUrl } } — parsed by
+  /// lib/lucky-draw.ts#normalizeDrawTheme. When unset, the draw page falls
+  /// back to the linked form's logo/background (see the public draws route).
+  theme Json?
+
+  /// When true only OTP-verified responses are eligible. Off by default,
+  /// because a form may not have asked for verification at all.
+  verifiedOnly Boolean @default(false)
+
+  drawnAt DateTime?
+
+  organizationId String?
+  organization   Organization? @relation(fields: [organizationId], references: [id], onDelete: SetNull)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  winners LuckyDrawWinner[]
+
+  @@index([organizationId])
+  @@index([status])
+}
+
+/// One won prize. Written only by the conduct-draw route, which refuses to
+/// run twice — so this table is the permanent, auditable record of the
+/// result rather than something recomputed on read.
+model LuckyDrawWinner {
+  id     String    @id @default(cuid())
+  drawId String
+  draw   LuckyDraw @relation(fields: [drawId], references: [id], onDelete: Cascade)
+
+  submissionId String
+  /// Snapshots taken at draw time. The submission is still linked above for
+  /// the full answers, but a winners list has to keep reading correctly even
+  /// if a prize is later renamed or a response is deleted.
+  mobile     String
+  prizeId    String
+  prizeTitle String
+  /// 1-based rank within that prize — "2nd of the 3 iPad winners".
+  position   Int
+
+  createdAt DateTime @default(now())
+
+  @@index([drawId])
+}
+
+/// An admin-set name for a phone number, overriding whatever the activity
+/// rows happen to carry.
+///
+/// Customer Master derives a name from Orders / Participants / WalkIns /
+/// CompanyContacts, and an imported list often has a number with no name at
+/// all. This is where an admin types one in — keyed on the mobile, which is
+/// the same key Customer Master groups on, so one number stays one person.
+/// Nothing else reads it: the underlying activity rows are left untouched.
+model CustomerProfile {
+  mobile    String   @id
+  name      String
+  updatedAt DateTime @updatedAt
+  updatedBy String?
+}
+
+/// A per-event feedback form sent to that event's ticket purchasers — the
+/// "Feedback & Messages" admin tab (below Audit Log). Deliberately its own
+/// model rather than reusing RegistrationForm: RegistrationForm is
+/// public/org-owned and "may belong to no event at all" (see its own doc
+/// comment), while this is always scoped to exactly one Campaign
+/// (campaignId is @unique — one form per event, confirmed with the
+/// customer), is only ever surfaced to that event's PAID order buyers over
+/// WhatsApp (never a generic public link shared elsewhere), and needs field
+/// types (rating, single/multi choice) the RegistrationForm builder doesn't
+/// support.
+model EventFeedbackForm {
+  id         String   @id @default(cuid())
+  campaignId String   @unique
+  campaign   Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+
+  title       String  @default("Event Feedback")
+  description String?
+
+  /// Per-form OTP toggle — same idea as RegistrationForm's
+  /// (lib/activity-form.ts's otpRequired), requested explicitly ("Give an
+  /// option there only OTP verified or not like a toggle") rather than a
+  /// single platform-wide policy.
+  requireOtp Boolean @default(false)
+
+  /// FeedbackField[] — shape and defensive parsing in lib/event-feedback.ts.
+  /// JSON so the builder can add/remove/reorder question types with no
+  /// migration, matching RegistrationForm.config's own rationale.
+  fields Json @default("[]")
+
+  /// Admin-facing switch, independent of Campaign.status — lets an organiser
+  /// stop accepting new responses without deleting the form or the
+  /// responses already collected.
+  isOpen Boolean @default(true)
+
+  /// Set each time the "send to all ticket purchasers" action runs — shown
+  /// in the admin panel so it's obvious whether/when invites last went out.
+  lastSentAt DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  responses EventFeedbackResponse[]
+}
+
+/// One respondent's answers to their event's EventFeedbackForm. THIS is
+/// where "show responses here" reads from.
+model EventFeedbackResponse {
+  id     String            @id @default(cuid())
+  formId String
+  form   EventFeedbackForm @relation(fields: [formId], references: [id], onDelete: Cascade)
+
+  mobile String // +91XXXXXXXXXX, same convention as every other mobile column
+  /// True only when requireOtp was on for this form AND this number was
+  /// verified via WhatsApp OTP at submit time (lib/whatsapp-otp.ts, purpose
+  /// "feedback_verify") — false is a legitimate value, not a red flag, when
+  /// the form's OTP toggle is off.
+  otpVerified Boolean @default(false)
+  /// { [fieldId]: string | string[] } — string for TEXT/RATING (rating
+  /// stored as "1".."5"), string[] for MULTI_CHOICE, string for
+  /// SINGLE_CHOICE. Field labels to read this back with live on the form's
+  /// own `fields`, not duplicated here — matches
+  /// RegistrationFormSubmission.values' own rationale.
+  answers Json
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  /// One response per number per form — a repeat visit updates the existing
+  /// row (see the public submit route) instead of creating a duplicate, so
+  /// "how many people responded" never double-counts a buyer who came back
+  /// to change an answer.
+  @@unique([formId, mobile])
+  @@index([formId, createdAt])
+}
+
+/// Audit + throttling record for the "Custom Message" broadcast (same admin
+/// tab as EventFeedbackForm) — one row per SEND, not one row per recipient:
+/// recipientCount/failedCount are rolled-up totals, matching how this app
+/// doesn't log a row per ticket-confirmation WhatsApp send either. The
+/// actual message text is capped to 1,024 characters at write time
+/// (lib/event-feedback.ts#CUSTOM_MESSAGE_MAX_LENGTH) — Meta's own WhatsApp
+/// template body limit, not an arbitrary choice.
+model EventCustomMessage {
+  id         String   @id @default(cuid())
+  campaignId String
+  campaign   Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+
+  body           String
+  recipientCount Int
+  failedCount    Int      @default(0)
+  /// Display name of whichever admin/staff member sent it, snapshotted at
+  /// send time — same reasoning as Order.buyerName (the StaffUser row could
+  /// be renamed or removed later; this log entry must still read correctly).
+  sentByName     String?
+
+  createdAt DateTime @default(now())
+
+  @@index([campaignId, createdAt])
+}

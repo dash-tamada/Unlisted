@@ -1,0 +1,27 @@
+node_modules
+.next
+out
+build
+dist
+.env
+.env.*
+!.env.example
+**/.env
+**/.env.*
+!**/.env.example
+*.db
+*.db-journal
+public/uploads/*
+!public/uploads/.gitkeep
+.DS_Store
+npm-debug.log*
+tsconfig.tsbuildinfo
+
+# Scratch / staging areas, never part of a build
+_to_delete/
+_chk.mjs
+
+.vercel
+
+# Local AI/tool scratch output
+Claude outputs/
