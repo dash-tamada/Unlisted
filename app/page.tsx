@@ -32,7 +32,7 @@ export default async function RootPage() {
     // into it with data-theme="dark" — keeping the mechanism costs nothing
     // and is what makes a future dark mode a one-attribute change rather
     // than a rewrite.
-    <div className="relative min-h-dvh bg-background font-sans text-on-background antialiased">
+    <div className="storefront-ground relative min-h-dvh font-sans text-on-background antialiased">
       {/* Rendered before the page content and present in the server HTML,
           so the splash is what paints first rather than dropping in on top
           of an already-visible homepage. */}

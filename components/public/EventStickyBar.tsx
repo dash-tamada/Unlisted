@@ -73,12 +73,12 @@ export function EventStickyBar({
             <Link
               href={`/campaign/${code}/event/register`}
               tabIndex={visible ? undefined : -1}
-              className="shrink-0 rounded-full bg-on-surface px-7 py-3.5 font-ui text-label-lg text-surface transition-transform duration-quick ease-spring hover:scale-[1.03] active:scale-95"
+              className="eyebrow shrink-0 rounded-sm bg-primary px-7 py-4 !tracking-[0.28em] text-on-primary transition-colors duration-quick hover:bg-on-surface"
             >
               {ctaLabel}
             </Link>
           ) : (
-            <span className="shrink-0 rounded-full bg-surface-container px-6 py-3.5 font-ui text-label-lg text-on-surface-variant">
+            <span className="eyebrow shrink-0 rounded-sm border border-glass-stroke px-6 py-4 !tracking-[0.28em] text-on-surface-variant">
               {disabledLabel}
             </span>
           )}

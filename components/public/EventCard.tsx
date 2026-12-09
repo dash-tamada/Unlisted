@@ -58,7 +58,7 @@ export function EventCard({ event, variant = "upcoming" }: { event: StorefrontEv
       className="group flex h-full w-full flex-col"
     >
       <Link href={`/campaign/${event.code}/event`} className="block">
-      <div className="relative aspect-[3/4] w-full overflow-hidden rounded-card bg-surface-container ring-1 ring-glass-stroke transition-transform duration-smooth ease-expo group-hover:-translate-y-1.5">
+      <div className="relative aspect-[3/4] w-full overflow-hidden rounded-card bg-surface-container ring-1 ring-glass-stroke transition-all duration-smooth ease-expo group-hover:-translate-y-1.5 group-hover:shadow-[0_30px_60px_-24px_rgba(10,2,6,0.9)] group-hover:ring-primary/60">
         {event.imageUrl ? (
           // next/image rather than a plain <img>: the source artwork is a
           // 900x1200 JPEG and this renders it at roughly 170-240px wide.
@@ -85,23 +85,31 @@ export function EventCard({ event, variant = "upcoming" }: { event: StorefrontEv
 
         {/* Scrim only across the lower third — a full-height wash flattens
             the artwork, which on a poster-led card is the whole point. */}
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-surface-container-lowest/90 to-transparent" />
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-2/5 bg-gradient-to-t from-surface-container-lowest/95 via-surface-container-lowest/40 to-transparent" />
 
         {variant === "live" && (
-          <span className="absolute left-2.5 top-2.5 flex items-center gap-1.5 rounded-full bg-primary-container px-2.5 py-1 font-ui text-label-sm uppercase text-on-primary-container">
-            <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-on-primary-container" /> Live
+          <span className="eyebrow absolute left-2.5 top-2.5 flex items-center gap-1.5 rounded-sm bg-primary px-2 py-1 !text-[9px] !tracking-[0.25em] text-on-primary">
+            <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-on-primary" /> Live
           </span>
         )}
 
         {variant === "past" && (
-          <span className="absolute left-2.5 top-2.5 rounded-full border border-glass-stroke bg-glass-fill px-2.5 py-1 font-ui text-label-sm uppercase text-on-surface-variant backdrop-blur">
+          <span className="eyebrow absolute left-2.5 top-2.5 rounded-sm border border-glass-stroke bg-glass-fill px-2 py-1 !text-[9px] !tracking-[0.25em] text-on-surface-variant backdrop-blur">
             Ended
           </span>
         )}
 
-        {variant !== "past" && event.isPaid && event.priceAmount != null && (
-          <span className="absolute bottom-2.5 left-2.5 rounded-full border border-glass-stroke bg-glass-fill px-2.5 py-1 font-ui text-label-sm text-on-surface backdrop-blur">
-            ₹{event.priceAmount.toLocaleString("en-IN")}
+        {variant !== "past" && (
+          <span className="absolute bottom-2.5 left-2.5 font-ui text-label-sm text-on-surface">
+            {event.isPaid ? (
+              event.priceAmount != null && (
+                <>
+                  <span className="text-on-surface-variant">From </span>₹{event.priceAmount.toLocaleString("en-IN")}
+                </>
+              )
+            ) : (
+              <span className="text-primary">Free</span>
+            )}
           </span>
         )}
 
@@ -110,7 +118,7 @@ export function EventCard({ event, variant = "upcoming" }: { event: StorefrontEv
           aria-label={wishlisted ? "Remove from wishlist" : "Add to wishlist"}
           className={cn(
             // Always visible on touch, where there is no hover to reveal it.
-            "absolute right-2.5 top-2.5 flex h-8 w-8 items-center justify-center rounded-full border border-glass-stroke bg-glass-fill backdrop-blur transition-all duration-quick ease-spring active:scale-90",
+            "absolute right-2.5 top-2.5 flex h-8 w-8 items-center justify-center rounded-sm border border-glass-stroke bg-glass-fill backdrop-blur transition-all duration-quick ease-spring active:scale-90",
             wishlisted
               ? "opacity-100"
               : "opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100"
@@ -125,30 +133,26 @@ export function EventCard({ event, variant = "upcoming" }: { event: StorefrontEv
         </button>
       </div>
 
-      <div className="mt-3 flex items-start gap-3">
-        {variant !== "past" && event.startDate && (
-          <span className="flex h-11 w-11 shrink-0 flex-col items-center justify-center rounded-full bg-surface-container-high text-center leading-none ring-1 ring-glass-stroke">
-            <span className="font-ui text-label-md text-primary">{formatEventDateIST(event.startDate, "d")}</span>
-            <span className="mt-0.5 font-ui text-label-sm uppercase text-on-surface-variant">
-              {formatEventDateIST(event.startDate, "MMM")}
-            </span>
-          </span>
-        )}
-        <div className="min-w-0 flex-1 pt-0.5">
-          <p className="line-clamp-2 font-editorial text-label-lg uppercase leading-[1.15] text-on-surface transition-colors duration-quick group-hover:text-primary">
-            {event.name}
+      <div className="mt-4 min-w-0">
+        {event.startDate && (
+          <p className="eyebrow !text-[10px] !tracking-[0.3em] text-primary">
+            {formatEventDateIST(event.startDate, "EEE · d MMM")}
+            {event.category ? <span className="text-on-surface-variant/60"> · {event.category}</span> : null}
           </p>
-          {event.venue && (
-            <p className="mt-1 flex items-center gap-1.5 truncate font-ui text-body-sm text-on-surface-variant">
-              <MapPin className="h-3 w-3 shrink-0 text-primary" /> {event.venue}
-            </p>
-          )}
-        </div>
+        )}
+        <p className="mt-1.5 line-clamp-2 font-display text-[1.35rem] font-semibold uppercase leading-[1.02] tracking-[0.01em] text-on-surface transition-colors duration-quick group-hover:text-primary">
+          {event.name}
+        </p>
+        {event.venue && (
+          <p className="mt-1.5 flex items-center gap-1.5 truncate font-ui text-[12px] text-on-surface-variant">
+            <MapPin className="h-3 w-3 shrink-0 text-primary/80" /> {event.venue}
+          </p>
+        )}
       </div>
       </Link>
       {variant === "past" && (
         <div className="mt-2.5 flex justify-end">
-          <Link href={`/campaign/${event.code}/photos`} className="flex items-center gap-1 rounded-lg border border-glass-stroke px-3 py-1.5 font-ui text-label-md text-on-surface-variant transition-colors duration-quick hover:text-on-surface">
+          <Link href={`/campaign/${event.code}/photos`} className="flex items-center gap-1.5 rounded-sm border border-glass-stroke px-3 py-1.5 font-ui text-label-sm text-on-surface-variant transition-colors duration-quick hover:border-primary hover:text-primary">
             <Camera className="h-3.5 w-3.5" /> Find your pics
           </Link>
         </div>

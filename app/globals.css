@@ -31,25 +31,84 @@
 /* ===== Storefront theme tokens — UNLISTEDD =====
    From the UNLISTEDD brand book (p.10): Burgundy #521B2D is the primary,
    with Antique Gold #B79663, Warm Ivory #F6F0E9 and Soft Rose #D8C2C5 as
-   secondaries. Light = burgundy ink on warm ivory; dark = antique gold on
-   deep burgundy, mirroring the book's two approved colourways.
+   secondaries. Every page of the book is antique gold on burgundy, so that
+   is the storefront default at every width (Dec 2026 redesign). The warm
+   ivory colourway is still available to any subtree that sets
+   data-theme="light".
 
    Every Material token below is a CSS variable holding SPACE-SEPARATED RGB
    channels, not a hex string — that shape is what lets Tailwind's
    `rgb(var(--x) / <alpha-value>)` keep working, so `bg-surface/80` and
    `text-on-surface/60` still do what you expect.
 
-   Light is the default on :root. A subtree opts into dark by carrying
-   data-theme="dark", which is how the redesigned storefront pages go dark
-   without touching the ~20 other public pages that still hardcode cream
-   hexes (bg-[#F6F0E9] and friends) and would render white-on-cream if the
-   palette were swapped globally. Converting one of those pages later is a
-   matter of adding the attribute and dropping its hardcoded colours.
+   /admin and /staff draw from the separate ink/mist/brand/gold palette in
+   tailwind.config.ts and reference none of these tokens. */
 
-   Fixed tones (primary-fixed, on-secondary-fixed, …) appear only in :root:
-   Material defines them as identical across themes, so re-declaring them
-   under dark would be duplication that could silently drift apart. */
-:root {
+/* Licensed Pressio (brand book primary font). Drop the webfont files into
+   public/fonts/pressio/ with these names and uncomment — the Tailwind font
+   stacks already list "Pressio" first, so nothing else needs to change.
+@font-face { font-family: "Pressio"; src: url("/fonts/pressio/Pressio-Regular.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Pressio"; src: url("/fonts/pressio/Pressio-Medium.woff2") format("woff2"); font-weight: 500; font-display: swap; }
+@font-face { font-family: "Pressio"; src: url("/fonts/pressio/Pressio-Bold.woff2") format("woff2"); font-weight: 700; font-display: swap; }
+@font-face { font-family: "Pressio"; src: url("/fonts/pressio/Pressio-Black.woff2") format("woff2"); font-weight: 800 900; font-display: swap; }
+*/
+
+:root,
+[data-theme="dark"] {
+    --c-primary: 196 164 112;
+    --c-surface-tint: 196 164 112;
+    --c-on-primary: 42 10 21;
+    --c-primary-container: 183 150 99;
+    --c-on-primary-container: 42 10 21;
+    --c-secondary: 216 194 197;
+    --c-on-secondary: 61 19 33;
+    --c-secondary-container: 98 34 56;
+    --c-on-secondary-container: 246 240 233;
+    --c-tertiary: 216 194 197;
+    --c-on-tertiary: 61 19 33;
+    --c-tertiary-container: 122 46 69;
+    --c-on-tertiary-container: 246 240 233;
+    --c-error: 255 180 171;
+    --c-on-error: 105 0 5;
+    --c-error-container: 147 0 10;
+    --c-on-error-container: 255 218 214;
+    --c-background: 52 15 28;
+    --c-on-background: 246 240 233;
+    --c-surface: 52 15 28;
+    --c-on-surface: 246 240 233;
+    --c-surface-variant: 82 27 45;
+    --c-on-surface-variant: 214 194 190;
+    --c-outline: 168 138 128;
+    --c-outline-variant: 104 46 64;
+    --c-inverse-surface: 246 240 233;
+    --c-inverse-on-surface: 61 19 33;
+    --c-inverse-primary: 82 27 45;
+    --c-surface-dim: 44 12 23;
+    --c-surface-bright: 92 31 51;
+    --c-surface-container-lowest: 38 10 19;
+    --c-surface-container-low: 62 19 34;
+    --c-surface-container: 72 23 40;
+    --c-surface-container-high: 82 27 45;
+    --c-surface-container-highest: 96 33 54;
+    --c-primary-fixed: 242 226 230;
+    --c-primary-fixed-dim: 216 194 197;
+    --c-on-primary-fixed: 42 12 22;
+    --c-on-primary-fixed-variant: 82 27 45;
+    --c-secondary-fixed: 240 228 229;
+    --c-secondary-fixed-dim: 216 194 197;
+    --c-on-secondary-fixed: 42 12 22;
+    --c-on-secondary-fixed-variant: 98 60 68;
+    --c-tertiary-fixed: 240 226 200;
+    --c-tertiary-fixed-dim: 214 190 150;
+    --c-on-tertiary-fixed: 46 32 10;
+    --c-on-tertiary-fixed-variant: 110 84 44;
+    /* Gold hairline — the brand book's frame line, at whisper strength. */
+    --c-glass-stroke: rgba(196, 164, 112, 0.22);
+    --c-glass-fill: rgba(44, 12, 23, 0.78);
+    color-scheme: dark;
+}
+
+[data-theme="light"] {
     --c-primary: 82 27 45;
     --c-surface-tint: 82 27 45;
     --c-on-primary: 246 240 233;
@@ -85,135 +144,13 @@
     --c-surface-container: 242 235 227;
     --c-surface-container-high: 236 227 218;
     --c-surface-container-highest: 229 217 208;
-    --c-primary-fixed: 242 226 230;
-    --c-primary-fixed-dim: 216 194 197;
-    --c-on-primary-fixed: 42 12 22;
-    --c-on-primary-fixed-variant: 82 27 45;
-    --c-secondary-fixed: 240 228 229;
-    --c-secondary-fixed-dim: 216 194 197;
-    --c-on-secondary-fixed: 42 12 22;
-    --c-on-secondary-fixed-variant: 98 60 68;
-    --c-tertiary-fixed: 240 226 200;
-    --c-tertiary-fixed-dim: 214 190 150;
-    --c-on-tertiary-fixed: 46 32 10;
-    --c-on-tertiary-fixed-variant: 110 84 44;
-    --c-glass-stroke: rgba(82, 27, 45, 0.12);
+    --c-glass-stroke: rgba(82, 27, 45, 0.14);
     --c-glass-fill: rgba(246, 240, 233, 0.86);
-}
-
-[data-theme="dark"] {
-    --c-primary: 183 150 99;
-    --c-surface-tint: 183 150 99;
-    --c-on-primary: 42 12 22;
-    --c-primary-container: 183 150 99;
-    --c-on-primary-container: 42 12 22;
-    --c-secondary: 216 194 197;
-    --c-on-secondary: 61 19 33;
-    --c-secondary-container: 82 27 45;
-    --c-on-secondary-container: 246 240 233;
-    --c-tertiary: 216 194 197;
-    --c-on-tertiary: 61 19 33;
-    --c-tertiary-container: 122 46 69;
-    --c-on-tertiary-container: 246 240 233;
-    --c-error: 255 180 171;
-    --c-on-error: 105 0 5;
-    --c-error-container: 147 0 10;
-    --c-on-error-container: 255 218 214;
-    --c-background: 38 12 22;
-    --c-on-background: 246 240 233;
-    --c-surface: 38 12 22;
-    --c-on-surface: 246 240 233;
-    --c-surface-variant: 74 32 47;
-    --c-on-surface-variant: 216 194 197;
-    --c-outline: 158 128 135;
-    --c-outline-variant: 82 40 55;
-    --c-inverse-surface: 246 240 233;
-    --c-inverse-on-surface: 61 19 33;
-    --c-inverse-primary: 82 27 45;
-    --c-surface-dim: 38 12 22;
-    --c-surface-bright: 82 27 45;
-    --c-surface-container-lowest: 28 8 15;
-    --c-surface-container-low: 48 16 28;
-    --c-surface-container: 58 19 34;
-    --c-surface-container-high: 70 24 41;
-    --c-surface-container-highest: 82 27 45;
-    /* Warmer and slightly brighter than the light theme's stroke — a hairline
-       at 0.22 alpha vanishes entirely against a near-black surface. */
-    --c-glass-stroke: rgba(183, 150, 99, 0.2);
-    --c-glass-fill: rgba(38, 12, 22, 0.82);
-    color-scheme: dark;
-}
-
-/* ===== Mobile-only dark storefront (Aug 2026) =====
-   The public storefront renders dark on phones and light from 768px up, at
-   the user's request. Implemented as a media query over the SAME custom
-   properties rather than a second set of components, so every screen —
-   home, event page, booking — follows automatically.
-
-   Safe to hang off :root because /admin and /staff draw from an entirely
-   separate palette (ink/mist/brand/gold) and reference none of these
-   surface tokens — verified, not assumed.
-
-   `:not([data-theme="light"])` leaves an explicit opt-out: any subtree that
-   must stay light on a phone can set data-theme="light" on itself.
-
-   NOTE: these values are a deliberate copy of the [data-theme="dark"] block
-   above. CSS has no way to share one declaration list between a selector
-   and a media query, so the two must be edited together. */
-@media (max-width: 767px) {
-  :root:not([data-theme="light"]) {
-      --c-primary: 183 150 99;
-      --c-surface-tint: 183 150 99;
-      --c-on-primary: 42 12 22;
-      --c-primary-container: 183 150 99;
-      --c-on-primary-container: 42 12 22;
-      --c-secondary: 216 194 197;
-      --c-on-secondary: 61 19 33;
-      --c-secondary-container: 82 27 45;
-      --c-on-secondary-container: 246 240 233;
-      --c-tertiary: 216 194 197;
-      --c-on-tertiary: 61 19 33;
-      --c-tertiary-container: 122 46 69;
-      --c-on-tertiary-container: 246 240 233;
-      --c-error: 255 180 171;
-      --c-on-error: 105 0 5;
-      --c-error-container: 147 0 10;
-      --c-on-error-container: 255 218 214;
-      --c-background: 38 12 22;
-      --c-on-background: 246 240 233;
-      --c-surface: 38 12 22;
-      --c-on-surface: 246 240 233;
-      --c-surface-variant: 74 32 47;
-      --c-on-surface-variant: 216 194 197;
-      --c-outline: 158 128 135;
-      --c-outline-variant: 82 40 55;
-      --c-inverse-surface: 246 240 233;
-      --c-inverse-on-surface: 61 19 33;
-      --c-inverse-primary: 82 27 45;
-      --c-surface-dim: 38 12 22;
-      --c-surface-bright: 82 27 45;
-      --c-surface-container-lowest: 28 8 15;
-      --c-surface-container-low: 48 16 28;
-      --c-surface-container: 58 19 34;
-      --c-surface-container-high: 70 24 41;
-      --c-surface-container-highest: 82 27 45;
-      /* Warmer and slightly brighter than the light theme's stroke — a hairline
-         at 0.22 alpha vanishes entirely against a near-black surface. */
-      --c-glass-stroke: rgba(183, 150, 99, 0.2);
-      --c-glass-fill: rgba(38, 12, 22, 0.82);
-      color-scheme: dark;
-  }
+    color-scheme: light;
 }
 
 
-/* ===== Storefront redesign (Aug 2026) =====
-   Used only on the public Home / Discover / Event Details / Checkout pages.
-   Everything below is additive and scoped by class name, so /admin and
-   /staff are unaffected. Originally a dark glassmorphic look; replaced with
-   a warm light/cream palette per a newer Stitch export — the ambient
-   glowing-blob/kinetic-canvas decor was dropped (the new design has no
-   ambient background effects), and .glass-panel/.card-hover-effect were
-   re-tuned for a light background instead of a dark one. */
+/* ===== Storefront chrome ===== */
 
 .material-symbols-outlined {
   font-family: "Material Symbols Outlined";
@@ -232,72 +169,84 @@
 }
 
 .glass-panel {
-  @apply border border-surface-container-highest bg-surface-container-lowest/80;
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid var(--c-glass-stroke);
+  background-color: var(--c-glass-fill);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
 }
 
 .gradient-text {
-  background: linear-gradient(to right, #521b2d, #8a3a52);
+  background: linear-gradient(to right, #e0c999, #b79663);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
 }
 
+[data-theme="light"] .gradient-text {
+  background: linear-gradient(to right, #521b2d, #8a3a52);
+  -webkit-background-clip: text;
+}
+
+/* On burgundy a drop shadow barely reads, so depth comes from a gold edge
+   that brightens on hover. */
 .card-hover-effect {
   transition: transform 0.3s ease, box-shadow 0.3s ease;
-  box-shadow: 0px 10px 30px rgba(0, 0, 0, 0.04);
+  box-shadow: 0 0 0 1px rgba(196, 164, 112, 0.12);
 }
 
 .card-hover-effect:hover {
-  transform: scale(1.02);
+  box-shadow:
+    0 0 0 1px rgba(196, 164, 112, 0.45),
+    0 28px 60px -20px rgba(10, 2, 6, 0.8);
+}
+
+[data-theme="light"] .card-hover-effect {
+  box-shadow: 0px 10px 30px rgba(0, 0, 0, 0.04);
+}
+
+[data-theme="light"] .card-hover-effect:hover {
   box-shadow: 0px 20px 50px rgba(0, 0, 0, 0.12);
 }
 
-/* On a near-black surface a drop shadow is invisible — depth has to come
-   from a brightening edge instead, which is why these are overridden rather
-   than shared. */
-[data-theme="dark"] .card-hover-effect {
-  box-shadow: 0 1px 0 0 rgba(255, 235, 229, 0.06) inset;
+/* ===== Brand book type motifs =====
+   eyebrow   — wide-tracked Montserrat caps, the book's "U N L I S T E D D
+               B R A N D B O O K" running head.
+   statement — Outfit Thin, large and lowercase, the book's section titles. */
+.eyebrow {
+  font-family: var(--font-montserrat), sans-serif;
+  font-size: 0.6875rem;
+  line-height: 1rem;
+  font-weight: 500;
+  letter-spacing: 0.38em;
+  text-transform: uppercase;
 }
 
-[data-theme="dark"] .card-hover-effect:hover {
-  box-shadow:
-    0 1px 0 0 rgba(255, 235, 229, 0.14) inset,
-    0 24px 50px -12px rgba(0, 0, 0, 0.75);
+.statement {
+  font-family: var(--font-outfit), var(--font-montserrat), sans-serif;
+  font-weight: 200;
+  letter-spacing: -0.02em;
+  line-height: 0.95;
+  text-transform: lowercase;
 }
 
-[data-theme="dark"] .glass-panel {
-  border-color: var(--c-glass-stroke);
-  background-color: var(--c-glass-fill);
+/* A gold hairline that fades out at both ends — used between sections. */
+.hairline {
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgb(var(--c-primary) / 0.45) 18%, rgb(var(--c-primary) / 0.45) 82%, transparent);
 }
 
-[data-theme="dark"] .gradient-text {
-  background: linear-gradient(to right, #d6be96, #b79663);
+/* Soft burgundy depth behind the storefront: a lighter pool of burgundy at
+   the top fading into the deeper ground, so long pages are not one flat
+   colour. Fixed, so it does not repaint on scroll. */
+.storefront-ground {
+  background-color: rgb(var(--c-background));
+  background-image:
+    radial-gradient(120% 60% at 50% -10%, rgba(122, 46, 69, 0.55), transparent 60%),
+    radial-gradient(80% 50% at 100% 100%, rgba(82, 27, 45, 0.5), transparent 70%);
+  background-attachment: fixed;
 }
 
-/* Same three overrides again for the phone-width dark palette. They are
-   plain colour values, not tokens, so unlike everything in the media query
-   above they do not follow automatically — a shadow tuned for a white page
-   stays invisible on black no matter what the tokens say. */
-@media (max-width: 767px) {
-  :root:not([data-theme="light"]) .card-hover-effect {
-    box-shadow: 0 1px 0 0 rgba(255, 235, 229, 0.06) inset;
-  }
-
-  :root:not([data-theme="light"]) .card-hover-effect:hover {
-    box-shadow:
-      0 1px 0 0 rgba(255, 235, 229, 0.14) inset,
-      0 24px 50px -12px rgba(0, 0, 0, 0.75);
-  }
-
-  :root:not([data-theme="light"]) .glass-panel {
-    border-color: var(--c-glass-stroke);
-    background-color: var(--c-glass-fill);
-  }
-
-  :root:not([data-theme="light"]) .gradient-text {
-    background: linear-gradient(to right, #d6be96, #b79663);
-  }
+[data-theme="light"] .storefront-ground {
+  background-image: none;
 }
 
 /* ===== Brand splash (Aug 2026) =====
@@ -387,10 +336,10 @@
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: #D8C2C5;
+  background: #7a3a52;
   border-radius: 999px;
-  border: 2px solid #F6F0E9;
+  border: 2px solid #340f1c;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #7A2E45;
+  background: #b79663;
 }

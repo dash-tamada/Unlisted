@@ -130,10 +130,15 @@ const config: Config = {
         // that has to be read. Pressio is not on Google Fonts, so Saira
         // Condensed stands in via --font-pressio until licensed Pressio
         // files are dropped into app/fonts (see app/layout.tsx).
-        display: ["var(--font-pressio)", "var(--font-montserrat)", "sans-serif"],
+        // "Pressio" first: licensed files, once added (see globals.css), win
+        // automatically; Saira Condensed (--font-pressio) stands in until then.
+        display: ["Pressio", "var(--font-pressio)", "var(--font-montserrat)", "sans-serif"],
         sans: ["var(--font-montserrat)", "sans-serif"],
         // Brand-named aliases, for new code.
-        brand: ["var(--font-pressio)", "sans-serif"],
+        brand: ["Pressio", "var(--font-pressio)", "sans-serif"],
+        // Brand book statement type: Outfit Thin/Light, set large and
+        // lowercase ("logo", "primary font", "brand colors").
+        statement: ["var(--font-outfit)", "var(--font-montserrat)", "sans-serif"],
         // Storefront-only redesign faces (see app/layout.tsx) â€” Poppins
         // stands in for the style guide's Google Sans (section/event
         // headings), Plus Jakarta Sans for its Neue Montreal (body/UI
@@ -141,7 +146,7 @@ const config: Config = {
         // match). Not used anywhere under app/admin, so the admin panel's
         // existing font-display (Manrope) and font-sans (Inter) body text
         // are untouched.
-        editorial: ["var(--font-pressio)", "sans-serif"],
+        editorial: ["Pressio", "var(--font-pressio)", "sans-serif"],
         ui: ["var(--font-montserrat)", "sans-serif"],
         // Storefront redesign type scale â€” all one face (the Stitch source
         // specifies "Plus Jakarta Sans" for every token), reusing the SAME
@@ -200,9 +205,11 @@ const config: Config = {
         "xl2": "0.625rem",
         "xl3": "0.875rem",
         // Poster-scale radii for the storefront's cards, hero and sheets.
-        "card": "1.25rem",
-        "sheet": "1.75rem",
-        "hero": "2rem",
+        // Brand book frames are sharp hairline rectangles, so storefront
+        // cards and hero art sit on near-square corners.
+        "card": "0.25rem",
+        "sheet": "1.25rem",
+        "hero": "0.375rem",
       },
       // One motion vocabulary. Previously each component picked its own
       // cubic-bezier and duration inline, so nothing felt like it belonged to

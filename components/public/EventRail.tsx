@@ -1,11 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import Link from "next/link";
-import { ChevronLeft, ChevronRight, ArrowRight } from "lucide-react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { useReveal } from "@/lib/use-reveal";
 import { EventCard, StorefrontEvent, EventCardVariant } from "./EventCard";
+import { SectionHeading } from "./SectionHeading";
 
 /**
  * Snapping horizontal rail of event cards.
@@ -29,11 +29,13 @@ const AUTOPLAY_MS = 5000;
 
 export function EventRail({
   title,
+  eyebrow,
   events,
   variant = "upcoming",
   viewAllHref,
 }: {
   title: string;
+  eyebrow?: string;
   events: StorefrontEvent[];
   variant?: EventCardVariant;
   viewAllHref?: string;
@@ -112,27 +114,13 @@ export function EventRail({
 
   return (
     <section ref={revealRef} className="w-full">
-      <div className="mx-auto w-full max-w-5xl px-4 py-6 sm:px-6 sm:py-9">
-        <div className="mb-4 flex items-end justify-between gap-3 sm:mb-6">
-          <h2 className="truncate font-editorial text-headline-lg-mobile uppercase text-on-surface sm:text-headline-lg">
-            {title}
-          </h2>
-
-          <div className="flex shrink-0 items-center gap-2">
-            {viewAllHref && (
-              <Link
-                href={viewAllHref}
-                className="flex items-center gap-1 font-ui text-label-md text-primary transition-opacity duration-quick hover:opacity-70"
-              >
-                View all <ArrowRight className="h-3.5 w-3.5" />
-              </Link>
-            )}
-            <div className="hidden items-center gap-1.5 sm:flex">
-              <RailArrow direction={-1} disabled={atStart} onClick={() => scrollByPage(-1)} />
-              <RailArrow direction={1} disabled={atEnd} onClick={() => scrollByPage(1)} />
-            </div>
+      <div className="mx-auto w-full max-w-5xl px-4 py-8 sm:px-6 sm:py-12">
+        <SectionHeading eyebrow={eyebrow} title={title} href={viewAllHref}>
+          <div className="hidden items-center gap-1.5 sm:flex">
+            <RailArrow direction={-1} disabled={atStart} onClick={() => scrollByPage(-1)} />
+            <RailArrow direction={1} disabled={atEnd} onClick={() => scrollByPage(1)} />
           </div>
-        </div>
+        </SectionHeading>
 
         <div className="relative">
           <div
@@ -214,7 +202,7 @@ function RailArrow({
       onClick={onClick}
       disabled={disabled}
       aria-label={direction === -1 ? "Scroll left" : "Scroll right"}
-      className="flex h-8 w-8 items-center justify-center rounded-full border border-glass-stroke text-on-surface-variant transition-all duration-quick ease-spring hover:scale-110 hover:text-on-surface disabled:pointer-events-none disabled:opacity-30"
+      className="flex h-9 w-9 items-center justify-center rounded-sm border border-glass-stroke text-on-surface-variant transition-colors duration-quick hover:border-primary hover:text-primary disabled:pointer-events-none disabled:opacity-30"
     >
       <Icon className="h-4 w-4" />
     </button>

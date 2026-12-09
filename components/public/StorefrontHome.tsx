@@ -1,6 +1,8 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import Link from "next/link";
+import { UnlisteddSymbol } from "@/components/brand/UnlisteddLogo";
 import { StorefrontHeader } from "@/components/public/StorefrontHeader";
 import { AdCarousel } from "@/components/public/AdCarousel";
 import type { StorefrontAd, SocialLinks } from "@/lib/storefront-chrome";
@@ -109,9 +111,13 @@ export function StorefrontHome({
                   page and needs no label; on a phone it now follows the
                   category grid, so without a heading it reads as an
                   unexplained slab of artwork rather than a section. */}
-              <h2 className="mx-auto w-full max-w-5xl px-4 pb-3 pt-2 font-editorial text-2xl font-bold uppercase tracking-wide text-on-surface md:hidden">
-                In the spotlight
-              </h2>
+              <div className="mx-auto w-full max-w-5xl px-4 pb-4 pt-4 md:hidden">
+                <p className="eyebrow flex items-center gap-3 text-primary">
+                  <span aria-hidden className="h-px w-6 bg-primary/70" />
+                  This week
+                </p>
+                <h2 className="statement mt-3 text-[2.25rem] text-on-surface">in the spotlight</h2>
+              </div>
 
               {/* Two components, not one responsive one — see
                   SpotlightCarousel's header for why. Only one is ever
@@ -136,10 +142,11 @@ export function StorefrontHome({
             </div>
           ) : (
             <>
-              <EventRail title="Happening Now" events={live} variant="live" viewAllHref="/events" />
-              <EventRail title="Upcoming Events" events={upcoming} variant="upcoming" viewAllHref="/events" />
+              <EventRail eyebrow="Live right now" title="happening now" events={live} variant="live" viewAllHref="/events" />
+              <Manifesto />
+              <EventRail eyebrow="On the calendar" title="upcoming" events={upcoming} variant="upcoming" viewAllHref="/events" />
               <AdCarousel placement="AFTER_BROWSE_VIBE" initialAds={afterBrowseAds} />
-              <EventRail title="Past Events" events={matches.past} variant="past" />
+              <EventRail eyebrow="From the archive" title="past events" events={matches.past} variant="past" />
             </>
           )}
         </>
@@ -155,6 +162,39 @@ export function StorefrontHome({
   );
 }
 
+/** Brand statement band — the brand book's voice in one beat between the
+ *  rails: a ruled frame, the maze symbol, and the tagline set large in thin
+ *  lowercase Outfit. */
+function Manifesto() {
+  return (
+    <section className="mx-auto w-full max-w-5xl px-4 py-10 sm:px-6 sm:py-16">
+      <div className="relative overflow-hidden rounded-card border border-glass-stroke bg-surface-container-low/60 px-6 py-12 sm:px-14 sm:py-16">
+        <UnlisteddSymbol
+          aria-hidden
+          className="pointer-events-none absolute -right-10 -top-10 h-[130%] w-auto text-primary opacity-[0.06]"
+        />
+        <p className="eyebrow relative text-primary">The invitation</p>
+        <p className="statement relative mt-5 text-[2.75rem] text-on-surface sm:text-[4.5rem]">
+          not on any list.
+          <br />
+          <span className="text-primary">worth finding.</span>
+        </p>
+        <p className="relative mt-6 max-w-lg font-ui text-body-sm leading-relaxed text-on-surface-variant">
+          Considered evenings, hidden rooms and people worth meeting. UNLISTEDD is a home for meaningful offline
+          experiences — the journey is part of the appeal.
+        </p>
+        <Link
+          href="/events"
+          className="eyebrow relative mt-8 inline-flex items-center gap-3 !tracking-[0.3em] text-primary transition-colors duration-quick hover:text-on-surface"
+        >
+          <span aria-hidden className="h-px w-8 bg-current" />
+          Find your way in
+        </Link>
+      </div>
+    </section>
+  );
+}
+
 function SearchGrid({
   title,
   events,
@@ -166,9 +206,7 @@ function SearchGrid({
 }) {
   return (
     <div className="mb-10 last:mb-0">
-      <h2 className="mb-4 font-editorial text-headline-lg-mobile uppercase text-on-surface sm:mb-6 sm:text-headline-lg">
-        {title}
-      </h2>
+      <h2 className="statement mb-6 text-[2.25rem] text-on-surface sm:mb-8 sm:text-[3rem]">{title}</h2>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-5 lg:grid-cols-4">
         {events.map((e) => (
           <EventCard key={e.id} event={e} variant={variant} />

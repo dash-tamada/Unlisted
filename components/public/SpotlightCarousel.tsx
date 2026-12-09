@@ -135,7 +135,7 @@ export function SpotlightCarousel({ events }: { events: StorefrontEvent[] }) {
                   if (!isActive || Math.abs(dragPx) > 4) e.preventDefault();
                 }}
                 className={cn(
-                  "relative block shrink-0 overflow-hidden rounded-[18px] bg-surface-container transition-[transform,opacity] ease-slide",
+                  "relative block shrink-0 overflow-hidden rounded-hero bg-surface-container ring-1 ring-primary/25 transition-[transform,opacity] ease-slide",
                   isActive ? "scale-100 opacity-100" : "scale-[0.93] opacity-50"
                 )}
                 style={{ width: `${CARD_VW}vw`, transitionDuration: `${SLIDE_MS}ms` }}
@@ -171,7 +171,7 @@ export function SpotlightCarousel({ events }: { events: StorefrontEvent[] }) {
                   )}
 
                   {event.category && (
-                    <span className="absolute left-3 top-3 rounded-full bg-black/55 px-3 py-1 font-ui text-[11px] font-semibold text-white backdrop-blur-sm">
+                    <span className="eyebrow absolute left-3 top-3 rounded-sm bg-[#1a060e]/70 px-2.5 py-1 !text-[9px] !tracking-[0.25em] text-primary backdrop-blur-sm">
                       {event.category}
                     </span>
                   )}
@@ -188,7 +188,9 @@ export function SpotlightCarousel({ events }: { events: StorefrontEvent[] }) {
           shrink and fade with its card. */}
       <div className="mx-auto mt-4 max-w-[86vw] px-1 text-center">
         <div className="flex items-start justify-center gap-2">
-          <h3 className="min-w-0 flex-1 truncate font-ui text-body-lg font-bold text-on-surface">{active.name}</h3>
+          <h3 className="min-w-0 flex-1 truncate font-display text-[1.75rem] font-semibold uppercase leading-tight tracking-[0.01em] text-on-surface">
+            {active.name}
+          </h3>
           <span className="shrink-0">
             <EventWishlistButton id={active.id} />
           </span>
@@ -210,8 +212,8 @@ export function SpotlightCarousel({ events }: { events: StorefrontEvent[] }) {
               onClick={() => go(i)}
               aria-label={`Go to slide ${i + 1}`}
               className={cn(
-                "h-1.5 rounded-full transition-all duration-quick",
-                i === index ? "w-6 bg-on-surface" : "w-1.5 bg-on-surface-variant/40"
+                "h-px transition-all duration-quick",
+                i === index ? "w-8 bg-primary" : "w-4 bg-on-surface-variant/40"
               )}
             />
           ))}

@@ -130,7 +130,7 @@ export function StorefrontHeader({
             }
           }}
           placeholder="Search events, artists, venues…"
-          className="h-11 w-full rounded-full border border-glass-stroke bg-surface-container py-2 pl-10 pr-4 font-body-md text-body-md text-on-surface placeholder:text-on-surface-variant/60 transition-all focus:border-primary-container focus:outline-none focus:ring-1 focus:ring-primary-container"
+          className="h-11 w-full rounded-sm border border-glass-stroke bg-surface-container-lowest/40 py-2 pl-10 pr-4 font-ui text-body-sm text-on-surface placeholder:text-on-surface-variant/50 transition-colors duration-quick focus:border-primary/70 focus:bg-surface-container-lowest/70 focus:outline-none"
         />
       </div>
     );
@@ -145,8 +145,8 @@ export function StorefrontHeader({
           className={cn(
             "flex items-center justify-center overflow-hidden rounded-full transition-transform active:scale-95",
             me.signedIn
-              ? "h-11 w-11 bg-surface-container-high text-on-surface border border-glass-stroke"
-              : "h-11 gap-2 px-5 bg-primary-container text-on-primary-container font-label-md text-label-md hover:bg-primary hover:text-on-primary"
+              ? "h-11 w-11 bg-surface-container-high text-primary border border-glass-stroke"
+              : "h-11 gap-2 rounded-sm border border-primary/60 px-5 text-primary eyebrow !tracking-[0.28em] transition-colors duration-quick hover:bg-primary hover:text-on-primary"
           )}
         >
           {me.signedIn ? (
@@ -239,7 +239,7 @@ export function StorefrontHeader({
 
   return (
     <>
-      <header className="sticky top-0 z-40 border-b border-glass-stroke bg-glass-fill shadow-sm backdrop-blur-md">
+      <header className="sticky top-0 z-40 border-b border-glass-stroke bg-glass-fill backdrop-blur-xl">
         {/* Phone gutter is px-4, matching every content section below
             (EventRail, BrowseByVibe, the search grid). It used to be
             px-margin-mobile — a 24px token — against 16px sections, so the
@@ -273,11 +273,11 @@ export function StorefrontHeader({
             </div>
           )}
 
-          <nav className="hidden items-center gap-6 md:flex">
-            <Link href="/" className="border-b-2 border-primary pb-1 font-label-md text-label-md text-primary">
+          <nav className="hidden items-center gap-7 pl-4 md:flex">
+            <Link href="/" className="eyebrow border-b border-primary pb-1 text-primary">
               Discover
             </Link>
-            <Link href="/events" className="font-label-md text-label-md text-on-surface-variant transition-colors hover:text-primary">
+            <Link href="/events" className="eyebrow border-b border-transparent pb-1 text-on-surface-variant transition-colors hover:text-primary">
               All Events
             </Link>
           </nav>

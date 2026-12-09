@@ -35,7 +35,7 @@ export function EventRow({
     <section className="w-full">
       <div className="mx-auto w-full max-w-5xl px-4 py-6 sm:px-6 sm:py-8">
         <div className="mb-4 flex flex-wrap items-end justify-between gap-x-3 gap-y-2 sm:mb-6">
-          <h2 className="truncate font-editorial text-xl font-bold uppercase tracking-wide text-on-surface sm:text-2xl">
+          <h2 className="statement truncate pb-1 !leading-[1.15] text-[1.9rem] text-on-surface sm:text-[2.4rem]">
             {title}
           </h2>
 

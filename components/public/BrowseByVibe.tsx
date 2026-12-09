@@ -3,6 +3,7 @@ import Image from "next/image";
 import { cn } from "@/lib/cn";
 import { Music4, Trophy, Users, Building2, type LucideIcon } from "lucide-react";
 import { VIBE_LABELS, VIBE_IMAGES, VIBE_ACCENTS, VIBE_ICONS, type VibeLabel } from "@/lib/vibes";
+import { SectionHeading } from "./SectionHeading";
 
 /** Icon per category. The accent that goes with it lives in lib/vibes.ts
  *  beside the labels, since the cover page needs it too. */
@@ -29,18 +30,8 @@ const VIBE_ICON: Record<VibeLabel, LucideIcon> = {
 export function BrowseByVibe() {
   return (
     <section className="w-full">
-      <div className="mx-auto w-full max-w-5xl px-4 pb-2 pt-6 sm:px-6 sm:py-9">
-        <div className="mb-4 flex items-baseline justify-between gap-3 sm:mb-6">
-          <h2 className="font-editorial text-xl font-bold uppercase tracking-wide text-on-surface sm:text-3xl">
-            Browse by vibe
-          </h2>
-          <Link
-            href="/events"
-            className="shrink-0 font-ui text-label-md font-semibold text-primary transition-opacity hover:opacity-70"
-          >
-            See all <span aria-hidden>→</span>
-          </Link>
-        </div>
+      <div className="mx-auto w-full max-w-5xl px-4 pb-2 pt-6 sm:px-6 sm:py-12">
+        <SectionHeading eyebrow="Find your crowd" title="browse by vibe" href="/events" linkLabel="See all" />
 
         {/* ---- phones: all four across one row ----
              Each tile is the supplied 3D artwork with its label beneath.
@@ -58,7 +49,7 @@ export function BrowseByVibe() {
             <Link
               key={label}
               href={`/vibe/${encodeURIComponent(label)}`}
-              className="overflow-hidden rounded-2xl border border-glass-stroke bg-surface-container-lowest transition-transform active:scale-[0.96]"
+              className="overflow-hidden rounded-sm border border-glass-stroke bg-surface-container-lowest transition-transform active:scale-[0.96]"
             >
               <div className="relative w-full" style={{ aspectRatio: "115 / 74" }}>
                 <Image src={VIBE_ICONS[label]} alt="" fill sizes="25vw" className="object-cover" />
@@ -71,8 +62,8 @@ export function BrowseByVibe() {
         </div>
 
         {/* ---- tablet and up ---- */}
-        <div className="hidden md:grid md:grid-cols-4 md:gap-4">
-          {VIBE_LABELS.map((label) => {
+        <div className="hidden md:grid md:grid-cols-4 md:gap-5">
+          {VIBE_LABELS.map((label, index) => {
             const image = VIBE_IMAGES[label];
             const Icon = VIBE_ICON[label];
             const accent = VIBE_ACCENTS[label];
@@ -80,7 +71,7 @@ export function BrowseByVibe() {
               <Link
                 key={label}
                 href={`/vibe/${encodeURIComponent(label)}`}
-                className="group relative aspect-square w-full overflow-hidden rounded-2xl bg-surface-container shadow-[0px_10px_30px_rgba(0,0,0,0.04)] transition-all duration-300 hover:-translate-y-1 hover:shadow-[0px_20px_50px_rgba(0,0,0,0.12)]"
+                className="group relative aspect-[4/5] w-full overflow-hidden rounded-card bg-surface-container ring-1 ring-glass-stroke transition-all duration-smooth ease-expo hover:-translate-y-1 hover:shadow-[0_30px_60px_-24px_rgba(10,2,6,0.9)] hover:ring-primary/60"
                 style={
                   image
                     ? undefined
@@ -97,9 +88,9 @@ export function BrowseByVibe() {
                       alt={label}
                       fill
                       sizes="(min-width: 1024px) 240px, 25vw"
-                      className="object-cover transition-transform duration-500 group-hover:scale-105"
+                      className="object-cover saturate-[0.85] transition-transform duration-slow ease-expo group-hover:scale-105 group-hover:saturate-100"
                     />
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/25 to-transparent" />
+                    <div className="absolute inset-0 bg-gradient-to-t from-[#1a060e] via-[#1a060e]/35 to-[#1a060e]/10" />
                   </>
                 ) : (
                   <span
@@ -110,18 +101,21 @@ export function BrowseByVibe() {
                   </span>
                 )}
 
-                <div className="absolute inset-x-0 bottom-0 p-4">
-                  <p className="text-[11px] font-bold uppercase tracking-[0.15em] text-primary">Browse</p>
+                <span className="eyebrow absolute left-4 top-4 !tracking-[0.3em] text-primary">
+                  {String(index + 1).padStart(2, "0")}
+                </span>
+                <div className="absolute inset-x-0 bottom-0 p-5">
                   <p
                     className={cn(
-                      "mt-0.5 font-editorial text-lg font-bold uppercase leading-[1.1] tracking-wide",
-                      image ? "text-white" : "text-on-surface"
+                      "font-display text-[1.9rem] font-semibold uppercase leading-none tracking-[0.02em]",
+                      image ? "text-[#f6f0e9]" : "text-on-surface"
                     )}
                   >
                     {label}
                   </p>
-                  <p className="mt-1 flex max-h-0 items-center gap-1 text-[11px] font-semibold text-primary opacity-0 transition-all duration-300 group-hover:max-h-4 group-hover:opacity-100">
-                    Explore <span aria-hidden>→</span>
+                  <p className="eyebrow mt-3 flex items-center gap-2 !text-[10px] !tracking-[0.3em] text-primary">
+                    <span aria-hidden className="h-px w-5 bg-primary transition-all duration-smooth ease-expo group-hover:w-9" />
+                    Explore
                   </p>
                 </div>
               </Link>

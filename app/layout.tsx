@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Montserrat, Saira_Condensed } from "next/font/google";
+import { Montserrat, Outfit, Saira_Condensed } from "next/font/google";
 import Script from "next/script";
 import { MetaPixelPageView } from "@/components/public/MetaPixelPageView";
 import "./globals.css";
@@ -18,12 +18,14 @@ const META_PIXEL_ID = process.env.NEXT_PUBLIC_META_PIXEL_ID;
 
 // UNLISTEDD brand type (brand book p.11–13).
 // Primary: Pressio — bold, condensed, for titles and short statements. It is
-// a commercial face not on Google Fonts, so Saira Condensed (closest free
-// match: squared, condensed, same rounded terminals) stands in under the
-// --font-pressio variable. To switch to licensed Pressio, put the files in
-// app/fonts and swap this for next/font/local with the same variable name —
-// nothing else needs to change.
-// Secondary: Montserrat — all body, UI and supporting text.
+// a commercial face not on Google Fonts. The Tailwind stacks list "Pressio"
+// first (see tailwind.config.ts and the @font-face note in globals.css), so
+// licensed Pressio is used the moment its files are added; until then Saira
+// Condensed (squared, condensed, closest free match) stands in under
+// --font-pressio.
+// Secondary: Montserrat — body, UI and supporting text.
+// Statement: Outfit Thin/Light — the brand book's large lowercase headings
+// ("logo", "primary font", "brand colors").
 const pressio = Saira_Condensed({
   subsets: ["latin"],
   weight: ["400", "500", "600", "700", "800"],
@@ -31,6 +33,12 @@ const pressio = Saira_Condensed({
   display: "swap",
 });
 const montserrat = Montserrat({ subsets: ["latin"], variable: "--font-montserrat", display: "swap" });
+const outfit = Outfit({
+  subsets: ["latin"],
+  weight: ["100", "200", "300", "400"],
+  variable: "--font-outfit",
+  display: "swap",
+});
 
 export const metadata: Metadata = {
   title: {
@@ -65,7 +73,7 @@ export default function RootLayout({
   modal: React.ReactNode;
 }) {
   return (
-    <html lang="en" className={`${pressio.variable} ${montserrat.variable}`}>
+    <html lang="en" className={`${pressio.variable} ${montserrat.variable} ${outfit.variable}`}>
       <head>
         {/* Material Symbols Outlined — only used by the storefront dark-theme
             redesign (Home/Discover/Event Details/Checkout, see

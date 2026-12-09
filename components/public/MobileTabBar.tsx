@@ -32,7 +32,7 @@ export function MobileTabBar() {
       aria-label="Primary"
       className="fixed inset-x-0 bottom-0 z-50 flex justify-center px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:hidden"
     >
-      <div className="flex items-center gap-1 rounded-full border border-glass-stroke bg-surface-container-high/95 p-1.5 shadow-[0_12px_32px_-12px_rgba(0,0,0,0.55)] backdrop-blur-xl">
+      <div className="flex items-center gap-1 rounded-md border border-glass-stroke bg-surface-container-lowest/90 p-1.5 shadow-[0_16px_40px_-12px_rgba(10,2,6,0.8)] backdrop-blur-xl">
         {TABS.map((tab) => {
           const active = tab.match(pathname);
           const Icon = tab.icon;
@@ -42,12 +42,12 @@ export function MobileTabBar() {
               href={tab.href}
               aria-current={active ? "page" : undefined}
               className={cn(
-                "flex min-w-[76px] flex-col items-center gap-1 rounded-full px-4 py-2 transition-colors",
-                active ? "bg-surface-container-highest text-on-surface" : "text-on-surface-variant"
+                "flex min-w-[80px] flex-col items-center gap-1.5 rounded-sm px-4 py-2 transition-colors",
+                active ? "bg-primary/15 text-primary" : "text-on-surface-variant"
               )}
             >
-              <Icon className="h-5 w-5" strokeWidth={active ? 2.4 : 1.8} />
-              <span className="font-ui text-[11px] font-semibold leading-none">{tab.label}</span>
+              <Icon className="h-[18px] w-[18px]" strokeWidth={active ? 2 : 1.6} />
+              <span className="eyebrow !text-[9px] !tracking-[0.22em] leading-none">{tab.label}</span>
             </Link>
           );
         })}

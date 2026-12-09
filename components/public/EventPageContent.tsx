@@ -49,7 +49,12 @@ function Fact({ icon: Icon, children }: { icon: React.ElementType; children: Rea
 }
 
 function Heading({ children }: { children: React.ReactNode }) {
-  return <h2 className="font-editorial text-headline-sm text-on-surface">{children}</h2>;
+  return (
+    <h2 className="eyebrow flex items-center gap-3 text-primary">
+      <span aria-hidden className="h-px w-6 bg-primary/70" />
+      {children}
+    </h2>
+  );
 }
 
 /** A tappable row in the right rail — venue, start time. */
@@ -151,17 +156,24 @@ export function EventPageContent({
           Implemented as flex order on one wrapper so the DOM order stays
           title-then-poster for screen readers and search engines. */}
       <div className="flex flex-col">
-        <div className="order-2 mx-auto w-full max-w-6xl px-4 pb-5 pt-5 sm:px-6 md:order-1 md:pt-6">
+        <div className="order-2 mx-auto w-full max-w-6xl px-4 pb-6 pt-6 sm:px-6 md:order-1 md:pt-8">
+          {(dateLabel || timeLabel) && (
+            <p className="eyebrow flex items-center gap-3 text-primary">
+              <span aria-hidden className="h-px w-8 bg-primary/70" />
+              {dateLabel}
+              {dateLabel && timeLabel ? ` · ${timeLabel}` : timeLabel}
+              {campaign.category ? <span className="text-on-surface-variant/60"> · {campaign.category}</span> : null}
+            </p>
+          )}
           <h1
-            className="font-editorial font-bold leading-[1.12] tracking-[-0.015em] text-on-surface"
-            style={{ fontSize: "clamp(1.5rem, 3vw, 2.25rem)" }}
+            className="mt-4 font-display font-bold uppercase leading-[0.95] tracking-[0.01em] text-on-surface"
+            style={{ fontSize: "clamp(2.25rem, 5vw, 4rem)" }}
           >
             {campaign.name}
           </h1>
-          {(dateLabel || timeLabel) && (
-            <p className="mt-2 font-ui text-body-md font-semibold text-primary">
-              {dateLabel}
-              {dateLabel && timeLabel ? `, ${timeLabel}` : timeLabel}
+          {campaign.subtitle && (
+            <p className="mt-3 max-w-2xl font-statement text-lg font-light text-on-surface/75 sm:text-xl">
+              {campaign.subtitle}
             </p>
           )}
         </div>
@@ -349,28 +361,22 @@ export function EventPageContent({
             travel. max-h + overflow-y keeps the bottom of a tall rail
             reachable instead of stranding it past the fold. */}
         <aside className="lg:sticky lg:top-24 lg:max-h-[calc(100dvh-7rem)] lg:self-start lg:overflow-y-auto lg:pb-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-          <div className="rounded-card border border-outline-variant bg-surface-container-lowest p-4">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <p className="font-editorial text-headline-sm text-on-surface">
-                {priceLabel}
-                {campaign.isPaid && (
-                  <span className="ml-1 font-ui text-body-sm font-normal text-on-surface-variant">onwards</span>
-                )}
-              </p>
+          <div className="rounded-card border border-glass-stroke bg-surface-container-lowest/80 p-5">
+            <p className="eyebrow !text-[10px] text-on-surface-variant">{campaign.isPaid ? "Tickets from" : "Entry"}</p>
+            <p className="mt-1 font-display text-[2.25rem] font-semibold leading-none text-on-surface">{priceLabel}</p>
 
-              {ctaLabel ? (
-                <Link
-                  href={`/campaign/${campaign.code}/event/register`}
-                  className="rounded-full bg-on-surface px-7 py-3.5 font-ui text-label-lg text-surface transition-transform duration-quick ease-spring hover:scale-[1.03] active:scale-95"
-                >
-                  {ctaLabel}
-                </Link>
-              ) : (
-                <span className="rounded-full bg-surface-container px-6 py-3.5 font-ui text-label-lg text-on-surface-variant">
-                  {disabledLabel}
-                </span>
-              )}
-            </div>
+            {ctaLabel ? (
+              <Link
+                href={`/campaign/${campaign.code}/event/register`}
+                className="eyebrow mt-5 flex w-full items-center justify-center rounded-sm bg-primary px-7 py-4 !tracking-[0.3em] text-on-primary transition-colors duration-quick hover:bg-on-surface"
+              >
+                {ctaLabel}
+              </Link>
+            ) : (
+              <span className="eyebrow mt-5 flex w-full items-center justify-center rounded-sm border border-glass-stroke px-6 py-4 !tracking-[0.3em] text-on-surface-variant">
+                {disabledLabel}
+              </span>
+            )}
 
             {campaign.fillingFast && !isPast && (
               <p className="mt-3 inline-flex rounded-full bg-primary-container/15 px-3 py-1 font-ui text-label-sm uppercase text-primary">

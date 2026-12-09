@@ -60,45 +60,63 @@ export function Footer({ initialLinks }: { initialLinks?: SocialLinks | null }) 
   const year = new Date().getFullYear();
 
   return (
-    <footer className="relative z-10 border-t border-glass-stroke bg-surface-container-lowest text-center">
-      <div className="mx-auto max-w-5xl px-4 py-10 sm:px-section-gap sm:py-14">
-        {/* Full primary identity unit — symbol, wordmark and tagline — at
-            140px, above the brand book's 100px digital minimum (p.08). */}
-        <UnlisteddLockup title="UNLISTEDD — Few Know. Fewer Enter." className="mx-auto h-auto w-[140px] text-primary" />
-        <p className="mt-4 font-body-md text-body-md text-on-surface-variant">Hyderabad</p>
-
-        <div className="mt-5 flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1.5 font-label-md text-label-sm text-on-surface-variant">
-          <Link href="/about" className="hover:text-primary">About</Link>
-          <span className="text-on-surface-variant/40">·</span>
-          <Link href="/contact" className="hover:text-primary">Contact</Link>
-          <span className="text-on-surface-variant/40">·</span>
-          <Link href="/privacy" className="hover:text-primary">Privacy</Link>
-          <span className="text-on-surface-variant/40">·</span>
-          <Link href="/refund-policy" className="hover:text-primary">Refund Policy</Link>
-          <span className="text-on-surface-variant/40">·</span>
-          <Link href="/cancellation-policy" className="hover:text-primary">Cancellation Policy</Link>
-          <span className="text-on-surface-variant/40">·</span>
-          <Link href="/terms" className="hover:text-primary">Terms &amp; Conditions</Link>
+    <footer className="relative z-10 mt-10 border-t border-glass-stroke bg-surface-container-lowest">
+      <div className="mx-auto max-w-5xl px-4 pb-10 pt-14 sm:px-6 sm:pt-20">
+        <div className="grid gap-12 md:grid-cols-[1fr_auto] md:items-end">
+          <div>
+            <p className="eyebrow text-primary">Unlistedd · Hyderabad</p>
+            <p className="statement mt-5 text-[3rem] text-on-surface sm:text-[5rem]">
+              few know.
+              <br />
+              <span className="text-primary">fewer enter.</span>
+            </p>
+          </div>
+          {/* Full primary identity unit — symbol, wordmark and tagline — at
+              140px, above the brand book's 100px digital minimum (p.08). */}
+          <UnlisteddLockup title="UNLISTEDD — Few Know. Fewer Enter." className="h-auto w-[140px] text-primary" />
         </div>
 
-        {activeIcons.length > 0 && (
-          <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
-            {activeIcons.map(({ key, label, Icon }) => (
-              <a
-                key={key}
-                href={links![key]!}
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label={label}
-                className="flex h-10 w-10 items-center justify-center rounded-full bg-primary-container/10 text-primary/70 transition-colors hover:bg-primary-container/20 hover:text-primary"
-              >
-                <Icon className="h-4 w-4" />
-              </a>
-            ))}
-          </div>
-        )}
+        <div className="hairline mt-12" />
 
-        <p className="mt-8 text-xs text-on-surface-variant/60">© {year} UNLISTEDD. All rights reserved.</p>
+        <div className="mt-8 flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
+          <nav className="flex flex-wrap gap-x-6 gap-y-3">
+            {[
+              ["/about", "About"],
+              ["/contact", "Contact"],
+              ["/privacy", "Privacy"],
+              ["/refund-policy", "Refunds"],
+              ["/cancellation-policy", "Cancellations"],
+              ["/terms", "Terms"],
+            ].map(([href, label]) => (
+              <Link
+                key={href}
+                href={href}
+                className="eyebrow !text-[10px] !tracking-[0.3em] text-on-surface-variant transition-colors duration-quick hover:text-primary"
+              >
+                {label}
+              </Link>
+            ))}
+          </nav>
+
+          {activeIcons.length > 0 && (
+            <div className="flex flex-wrap items-center gap-2">
+              {activeIcons.map(({ key, label, Icon }) => (
+                <a
+                  key={key}
+                  href={links![key]!}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={label}
+                  className="flex h-9 w-9 items-center justify-center rounded-sm border border-glass-stroke text-on-surface-variant transition-colors duration-quick hover:border-primary hover:text-primary"
+                >
+                  <Icon className="h-4 w-4" />
+                </a>
+              ))}
+            </div>
+          )}
+        </div>
+
+        <p className="mt-10 font-ui text-[11px] text-on-surface-variant/60">© {year} UNLISTEDD. All rights reserved.</p>
       </div>
     </footer>
   );

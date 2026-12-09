@@ -173,42 +173,65 @@ export function HeroCarousel({ events }: { events: StorefrontEvent[] }) {
 
       {count > 1 && (
         <>
-          <button
-            type="button"
-            onClick={prev}
-            aria-label="Previous event"
-            className="absolute left-3 top-1/2 z-20 hidden h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-outline-variant bg-surface text-on-surface shadow-sm transition-transform duration-quick ease-spring hover:scale-110 md:flex"
-          >
-            <ChevronLeft className="h-5 w-5" />
-          </button>
-          <button
-            type="button"
-            onClick={next}
-            aria-label="Next event"
-            className="absolute right-3 top-1/2 z-20 hidden h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-outline-variant bg-surface text-on-surface shadow-sm transition-transform duration-quick ease-spring hover:scale-110 md:flex"
-          >
-            <ChevronRight className="h-5 w-5" />
-          </button>
-
-          {/* Widening pill rather than dots: position is readable at a glance
-              instead of asking people to count. */}
-          <div className="absolute inset-x-0 bottom-5 z-20 flex justify-center gap-1.5">
-            {slides.map((event, i) => (
-              <button
-                key={event.id}
-                type="button"
-                onClick={() => setPosition(i)}
-                aria-label={`Go to ${event.name}`}
-                aria-current={i === activeIndex}
-                className={cn(
-                  "h-1.5 rounded-full transition-all duration-smooth ease-expo",
-                  i === activeIndex ? "w-7 bg-on-surface" : "w-1.5 bg-on-surface/30 hover:bg-on-surface/60"
-                )}
-              />
-            ))}
+          {/* Counter, hairline progress and arrows share one row along the
+              bottom of the hero — the brand book's quiet, ruled layout rather
+              than floating circles over the artwork. */}
+          <div className="absolute inset-x-0 bottom-6 z-20">
+            <div className="mx-auto flex w-full max-w-5xl items-center gap-5 px-4 sm:px-6">
+              <span className="eyebrow tabular-nums text-primary">
+                {String(activeIndex + 1).padStart(2, "0")}
+                <span className="text-on-surface-variant/50"> / {String(count).padStart(2, "0")}</span>
+              </span>
+              <div className="flex flex-1 items-center gap-1.5">
+                {slides.map((event, i) => (
+                  <button
+                    key={event.id}
+                    type="button"
+                    onClick={() => setPosition(i)}
+                    aria-label={`Go to ${event.name}`}
+                    aria-current={i === activeIndex}
+                    className="group/dot flex h-6 flex-1 items-center"
+                  >
+                    <span
+                      className={cn(
+                        "block h-px w-full transition-colors duration-smooth ease-expo",
+                        i === activeIndex ? "bg-primary" : "bg-on-surface/20 group-hover/dot:bg-on-surface/50"
+                      )}
+                    />
+                  </button>
+                ))}
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={prev}
+                  aria-label="Previous event"
+                  className="flex h-10 w-10 items-center justify-center rounded-sm border border-glass-stroke text-on-surface-variant transition-colors duration-quick hover:border-primary hover:text-primary"
+                >
+                  <ChevronLeft className="h-4 w-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={next}
+                  aria-label="Next event"
+                  className="flex h-10 w-10 items-center justify-center rounded-sm border border-glass-stroke text-on-surface-variant transition-colors duration-quick hover:border-primary hover:text-primary"
+                >
+                  <ChevronRight className="h-4 w-4" />
+                </button>
+              </div>
+            </div>
           </div>
         </>
       )}
+
+      {/* Running head down the left edge, as on every brand book page. */}
+      <p
+        aria-hidden
+        className="eyebrow pointer-events-none absolute left-6 top-1/2 z-10 hidden -translate-y-1/2 -rotate-180 whitespace-nowrap text-on-surface-variant/40 xl:block"
+        style={{ writingMode: "vertical-rl" }}
+      >
+        Unlistedd · Few know. Fewer enter.
+      </p>
     </section>
   );
 }
@@ -258,16 +281,17 @@ function HeroSlide({
         {/* Weighted hard to the left, where the copy lives, and released to
             nothing by halfway — a scrim spread evenly across the full width
             protects text that isn't there and erases artwork that is. */}
-        <div className="absolute inset-0 bg-gradient-to-r from-surface from-5% via-surface/65 via-45% to-transparent" />
-        <div className="absolute inset-x-0 top-0 h-20 bg-gradient-to-b from-surface to-transparent" />
-        <div className="absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-surface to-transparent" />
+        <div className="absolute inset-0 bg-gradient-to-r from-surface from-10% via-surface/80 via-50% to-surface/30" />
+        <div className="absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-surface to-transparent" />
+        <div className="absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-surface to-transparent" />
       </div>
 
-      <div className="relative mx-auto grid w-full max-w-5xl items-center gap-7 px-4 pb-16 pt-10 sm:px-6 sm:pb-20 sm:pt-14 md:grid-cols-[minmax(0,1fr)_minmax(0,340px)] md:gap-12">
+      <div className="relative mx-auto grid w-full max-w-5xl items-center gap-8 px-4 pb-28 pt-12 sm:px-6 sm:pt-16 md:grid-cols-[minmax(0,1fr)_minmax(0,320px)] md:gap-16">
         <div className="order-2 text-left md:order-1">
           {(event.startDate || event.category) && (
-            <p className="font-ui text-label-lg uppercase tracking-[0.08em] text-on-surface/70">
-              {event.startDate ? formatEventDateIST(event.startDate, "EEE, d MMM") : event.category}
+            <p className="eyebrow flex items-center gap-3 text-primary">
+              <span aria-hidden className="h-px w-8 bg-primary/70" />
+              {event.startDate ? formatEventDateIST(event.startDate, "EEE d MMM") : event.category}
               {event.startDate && event.category ? ` · ${event.category}` : ""}
             </p>
           )}
@@ -276,26 +300,37 @@ function HeroSlide({
               shrinks smoothly instead of reflowing to four lines at one
               specific width. */}
           <h1
-            className="mt-2.5 font-editorial font-extrabold uppercase leading-[1.03] tracking-[-0.02em] text-on-surface"
-            style={{ fontSize: "clamp(2rem, 5.2vw, 3.75rem)" }}
+            className="mt-5 font-display font-bold uppercase leading-[0.92] tracking-[0.01em] text-on-surface"
+            style={{ fontSize: "clamp(2.5rem, 6.4vw, 5rem)" }}
           >
             {event.name}
           </h1>
 
-          {event.venue && (
-            <p className="mt-3 flex items-start gap-2 font-ui text-body-lg text-on-surface">
-              <MapPin className="mt-1 h-4 w-4 shrink-0 text-primary" />
-              <span>{event.venue}</span>
+          {event.subtitle && (
+            <p className="mt-5 max-w-md font-statement text-xl font-light leading-snug text-on-surface/80">
+              {event.subtitle}
             </p>
           )}
 
-          {event.isPaid && event.priceAmount != null && (
-            <p className="mt-4 font-editorial text-headline-sm text-on-surface">
-              ₹{event.priceAmount.toLocaleString("en-IN")}
-            </p>
-          )}
+          <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-2 font-ui text-body-sm text-on-surface-variant">
+            {event.venue && (
+              <span className="flex items-center gap-2">
+                <MapPin className="h-3.5 w-3.5 shrink-0 text-primary" />
+                {event.venue}
+              </span>
+            )}
+            {event.isPaid ? (
+              event.priceAmount != null && (
+                <span>
+                  From <span className="font-semibold text-on-surface">₹{event.priceAmount.toLocaleString("en-IN")}</span>
+                </span>
+              )
+            ) : (
+              <span className="text-on-surface">Free entry</span>
+            )}
+          </div>
 
-          <div className="mt-6 flex flex-wrap items-center gap-3">
+          <div className="mt-9 flex flex-wrap items-center gap-4">
             <Link
               href={`/campaign/${event.code}/event`}
               // draggable=false and the drag guard below stop a swipe from
@@ -304,9 +339,18 @@ function HeroSlide({
               draggable={false}
               onClick={(e) => dragging && e.preventDefault()}
               tabIndex={hidden ? -1 : undefined}
-              className="rounded-full bg-on-surface px-8 py-4 font-ui text-label-lg text-surface transition-transform duration-quick ease-spring hover:scale-[1.03] active:scale-95"
+              className="eyebrow rounded-sm bg-primary px-8 py-4 !tracking-[0.3em] text-on-primary transition-colors duration-quick hover:bg-on-surface"
             >
-              {event.isPaid ? "Book tickets" : "View event"}
+              {event.isPaid ? "Book tickets" : "Reserve a spot"}
+            </Link>
+            <Link
+              href="/events"
+              draggable={false}
+              onClick={(e) => dragging && e.preventDefault()}
+              tabIndex={hidden ? -1 : undefined}
+              className="eyebrow border-b border-on-surface/30 pb-1 !tracking-[0.3em] text-on-surface/80 transition-colors duration-quick hover:border-primary hover:text-primary"
+            >
+              All events
             </Link>
           </div>
         </div>
@@ -316,9 +360,11 @@ function HeroSlide({
           draggable={false}
           onClick={(e) => dragging && e.preventDefault()}
           tabIndex={hidden ? -1 : undefined}
-          className="group relative order-1 mx-auto block w-[64%] max-w-[300px] shrink-0 overflow-hidden rounded-card shadow-[0_24px_60px_-24px_rgba(0,0,0,0.45)] md:order-2 md:mx-0 md:w-full md:max-w-none"
+          className="group relative order-1 mx-auto block w-[64%] max-w-[300px] shrink-0 md:order-2 md:mx-0 md:w-full md:max-w-none"
         >
-          <div className="aspect-[3/4] w-full bg-surface-container">
+          {/* Offset gold hairline frame — the brand book's ruled rectangle. */}
+          <span aria-hidden className="absolute -right-3 -top-3 bottom-3 left-3 rounded-hero border border-primary/40 transition-transform duration-smooth ease-expo group-hover:translate-x-1 group-hover:-translate-y-1" />
+          <div className="relative aspect-[3/4] w-full overflow-hidden rounded-hero bg-surface-container shadow-[0_40px_80px_-30px_rgba(10,2,6,0.9)]">
             {event.spotlightImageUrl ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img

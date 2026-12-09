@@ -58,9 +58,12 @@ export function AllEventsClient({
       <StorefrontHeader query={query} onQueryChange={setQuery} />
 
       <div className="mx-auto w-full max-w-5xl px-4 pt-7 sm:px-6 sm:pt-9">
-        <p className="mb-1 text-[11px] font-bold uppercase tracking-[0.14em] text-primary">UNLISTEDD</p>
-        <h1 className="font-editorial text-3xl font-bold uppercase tracking-wide text-on-surface sm:text-4xl">All Events</h1>
-        <p className="mt-1.5 font-body-md text-body-md text-on-surface-variant">Everything live or coming up on UNLISTEDD.</p>
+        <p className="eyebrow flex items-center gap-3 text-primary">
+          <span aria-hidden className="h-px w-6 bg-primary/70" />
+          Unlistedd
+        </p>
+        <h1 className="statement mt-3 pb-1 !leading-[1.1] text-[2.75rem] text-on-surface sm:text-[4rem]">all events</h1>
+        <p className="mt-2 font-ui text-body-sm text-on-surface-variant">Everything live or coming up on UNLISTEDD.</p>
 
         {category && (
           <button

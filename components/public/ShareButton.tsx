@@ -31,9 +31,9 @@ export function ShareButton({ title, light = false }: { title: string; light?: b
       <button
         type="button"
         onClick={handleShare}
-        className="flex shrink-0 items-center gap-2 rounded-full border border-mist-200 bg-white px-3.5 py-2 text-sm font-medium text-ink-700 transition-colors hover:border-ink-300 hover:text-ink-900"
+        className="eyebrow flex shrink-0 items-center gap-2 rounded-sm border border-glass-stroke px-3.5 py-2 !text-[10px] !tracking-[0.25em] text-on-surface-variant transition-colors hover:border-primary hover:text-primary"
       >
-        <span className="flex h-6 w-6 items-center justify-center rounded-full bg-ink-900 text-white">
+        <span className="flex h-5 w-5 items-center justify-center text-primary">
           {copied ? <Check className="h-3.5 w-3.5" /> : <Share2 className="h-3.5 w-3.5" />}
         </span>
         {copied ? "Copied" : "Share"}
