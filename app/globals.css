@@ -344,6 +344,76 @@
   50% { transform: translateX(-50%) rotate(8deg); }
 }
 
+/* ── Admin console ──────────────────────────────────────────────────────
+   Scoped to .admin-ui (set on AdminShell / the staff shell) so the brand
+   book's look reaches every admin page without editing each one: a
+   burgundy sidebar, an ivory working surface, sharper corners, Outfit
+   page titles and gold tracked section labels. Selectors are two classes
+   deep so they win over single Tailwind utilities on the same element. */
+.admin-ui {
+  background-color: #fbf8f4;
+}
+.admin-sidebar {
+  background-color: #2e0e19;
+  background-image:
+    radial-gradient(120% 40% at 0% 0%, rgba(122, 46, 69, 0.55), transparent 70%),
+    radial-gradient(90% 30% at 100% 100%, rgba(183, 150, 99, 0.08), transparent 70%);
+  border-right: 1px solid rgba(183, 150, 99, 0.14);
+}
+
+/* Page titles: the light Outfit "statement" voice from the storefront,
+   but without the lowercase transform so event and partner names stay
+   exactly as typed. A short gold rule sits above each one. */
+.admin-ui main h1 {
+  font-family: var(--font-outfit), "Montserrat", sans-serif;
+  font-weight: 300;
+  font-size: clamp(1.75rem, 1.2rem + 1.6vw, 2.375rem);
+  line-height: 1.1;
+  letter-spacing: -0.015em;
+  color: #1e0a12;
+}
+.admin-ui main h1::before {
+  content: "";
+  display: block;
+  width: 1.75rem;
+  height: 1px;
+  margin-bottom: 0.875rem;
+  background: #b79663;
+}
+
+/* Section labels (h2s styled as small caps) become gold eyebrows. */
+.admin-ui main h2.uppercase {
+  font-family: var(--font-montserrat), "Montserrat", sans-serif;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.3em;
+  color: #96784a;
+}
+
+/* Table headers: tighter, more tracked, quieter. */
+.admin-ui main th {
+  font-size: 0.625rem;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: #7a6067;
+}
+
+/* Corners: the storefront uses near-square cards; the console follows. */
+.admin-ui .rounded-xl,
+.admin-ui .rounded-xl2,
+.admin-ui .rounded-2xl {
+  border-radius: 0.5rem;
+}
+.admin-ui .rounded-lg {
+  border-radius: 0.375rem;
+}
+
+/* Cards lose the drop shadow and keep a crisp warm hairline instead. */
+.admin-ui .shadow-soft {
+  box-shadow: 0 1px 0 rgba(82, 27, 45, 0.03);
+}
+
 /* Custom scrollbar for a refined, non-generic feel */
 ::-webkit-scrollbar {
   width: 10px;

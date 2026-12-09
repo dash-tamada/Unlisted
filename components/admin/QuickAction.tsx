@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { LucideIcon } from "lucide-react";
+import { ArrowUpRight, LucideIcon } from "lucide-react";
 import { motion } from "framer-motion";
 
 export function QuickAction({
@@ -23,12 +23,13 @@ export function QuickAction({
     >
       <Link
         href={href}
-        className="group flex items-center gap-3 rounded-xl2 border border-mist-200/70 bg-white px-4 py-4 shadow-soft transition-all duration-200 hover:-translate-y-0.5 hover:border-brand-200 hover:shadow-card"
+        className="group flex items-center gap-3 rounded-md border border-mist-200 bg-white px-4 py-3.5 transition-colors duration-200 hover:border-gold-500/60"
       >
-        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-mist-100 text-ink-700 transition-colors group-hover:bg-brand-500 group-hover:text-white">
-          <Icon className="h-4.5 w-4.5" />
+        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-mist-300 text-brand-500 transition-colors group-hover:border-brand-500 group-hover:bg-brand-500 group-hover:text-gold-400">
+          <Icon className="h-4 w-4" strokeWidth={1.75} />
         </div>
-        <span className="text-sm font-medium text-ink-900">{label}</span>
+        <span className="flex-1 text-[13px] font-medium text-ink-900">{label}</span>
+        <ArrowUpRight className="h-3.5 w-3.5 text-ink-500/50 transition-all group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-gold-600" />
       </Link>
     </motion.div>
   );

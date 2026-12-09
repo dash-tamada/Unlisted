@@ -41,32 +41,34 @@ export function StatCard({
 }) {
   const animated = useCountUp(value);
 
-  const accentClasses: Record<string, string> = {
-    brand: "bg-brand-50 text-brand-600",
-    success: "bg-success/10 text-success",
-    gold: "bg-gold-400/15 text-gold-600",
-    ink: "bg-ink-900/5 text-ink-700",
+  // Accent now only tints the thin top rule and the icon — the card itself
+  // stays ivory-on-white so a row of stats reads as one calm band.
+  const accentClasses: Record<string, { rule: string; icon: string }> = {
+    brand: { rule: "bg-brand-500", icon: "text-brand-500" },
+    success: { rule: "bg-success", icon: "text-success" },
+    gold: { rule: "bg-gold-500", icon: "text-gold-600" },
+    ink: { rule: "bg-ink-700", icon: "text-ink-600" },
   };
+  const tone = accentClasses[accent];
 
   return (
     <motion.div
       initial={{ opacity: 0, y: 14 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.5, delay: index * 0.06, ease: [0.16, 1, 0.3, 1] }}
-      className="rounded-xl2 border border-mist-200/70 bg-white p-5 shadow-soft hover:shadow-card transition-shadow duration-300"
+      className="group relative flex min-w-0 flex-col overflow-hidden rounded-md border border-mist-200 bg-white p-4 sm:p-5transition-colors duration-300 hover:border-gold-500/50"
     >
-      <div className="flex items-start justify-between">
-        <div>
-          <p className="text-sm text-ink-500">{label}</p>
-          <p className="mt-2 font-display text-3xl font-semibold tracking-tight text-ink-900 tabular-nums">
-            {prefix}
-            {animated.toLocaleString()}
-          </p>
-        </div>
-        <div className={cn("flex h-10 w-10 items-center justify-center rounded-xl", accentClasses[accent])}>
-          <Icon className="h-5 w-5" />
-        </div>
+      <span aria-hidden className={cn("absolute inset-x-0 top-0 h-[2px] opacity-80", tone.rule)} />
+      <div className="flex items-start justify-between gap-3">
+        <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-ink-500 sm:tracking-[0.24em]">{label}</p>
+        <Icon className={cn("h-4 w-4 shrink-0", tone.icon)} strokeWidth={1.5} />
       </div>
+      {/* mt-auto keeps numbers on one baseline across a row even when a
+          long label wraps to two lines. */}
+      <p className="mt-auto pt-4 font-display text-[1.875rem] font-semibold sm:text-[2.5rem] leading-none tracking-tight text-ink-900 tabular-nums">
+        {prefix && <span className="mr-0.5 align-top text-xl text-ink-500">{prefix}</span>}
+        {animated.toLocaleString()}
+      </p>
     </motion.div>
   );
 }

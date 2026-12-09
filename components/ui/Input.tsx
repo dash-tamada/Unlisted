@@ -11,9 +11,9 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(({ className, erro
       <input
         ref={ref}
         className={cn(
-          "w-full rounded-xl border bg-white px-4 py-2.5 text-sm text-ink-900 placeholder:text-ink-500/50",
-          "transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-brand-400/40 focus:border-brand-400",
-          error ? "border-danger/50" : "border-mist-200",
+          "w-full rounded-md border bg-white px-4 py-2.5 text-sm text-ink-900 placeholder:text-ink-500/50",
+          "transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-gold-500/25 focus:border-gold-500",
+          error ? "border-danger/50" : "border-mist-300",
           className
         )}
         {...props}

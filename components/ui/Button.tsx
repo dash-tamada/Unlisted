@@ -15,18 +15,18 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 
 const variantClasses: Record<Variant, string> = {
   primary:
-    "bg-brand-500 text-mist-100 hover:bg-brand-700 shadow-soft active:scale-[0.98] disabled:hover:bg-brand-500",
+    "bg-brand-500 text-mist-100 hover:bg-brand-700 ring-1 ring-inset ring-gold-500/0 hover:ring-gold-500/40 active:scale-[0.98] disabled:hover:bg-brand-500",
   secondary:
-    "bg-white text-ink-900 border border-mist-200 hover:border-ink-900/20 hover:bg-mist-50 active:scale-[0.98]",
+    "bg-white text-ink-900 border border-mist-300 hover:border-gold-500/60 hover:bg-mist-50 active:scale-[0.98]",
   ghost: "bg-transparent text-ink-700 hover:bg-mist-100 active:scale-[0.98]",
   danger: "bg-danger/10 text-danger hover:bg-danger/15 active:scale-[0.98]",
   subtle: "bg-brand-50 text-brand-700 hover:bg-brand-100 active:scale-[0.98]",
 };
 
 const sizeClasses: Record<Size, string> = {
-  sm: "text-sm px-3.5 py-2 rounded-xl gap-1.5",
-  md: "text-sm px-5 py-2.5 rounded-xl gap-2",
-  lg: "text-base px-6 py-3.5 rounded-2xl gap-2.5",
+  sm: "text-[13px] px-3.5 py-2 rounded-md gap-1.5",
+  md: "text-[13px] px-5 py-2.5 rounded-md gap-2 tracking-[0.01em]",
+  lg: "text-sm px-6 py-3.5 rounded-md gap-2.5 tracking-[0.02em]",
 };
 
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(

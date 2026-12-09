@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 import { ArrowRight, Phone, ShieldCheck, AlertCircle } from "lucide-react";
 import { Button } from "@/components/ui/Button";
+import { UnlisteddSymbol } from "@/components/brand/UnlisteddLogo";
 import { OTP_RESEND_COOLDOWN_SECONDS } from "@/lib/otp-constants";
 import { isPortalRole } from "@/lib/permissions-constants";
 
@@ -105,26 +106,29 @@ export default function StaffLoginPage() {
   }
 
   return (
-    <div className="flex min-h-dvh items-center justify-center bg-mist-50 px-4">
+    <div className="admin-ui relative flex min-h-dvh items-center justify-center overflow-hidden !bg-brand-500 px-4 py-10">
+      {/* Same oversized watermark as the admin sign-in, so both doors match. */}
+      <UnlisteddSymbol className="pointer-events-none absolute left-1/2 top-1/2 h-[120vh] w-auto -translate-x-1/2 -translate-y-1/2 text-white/[0.04]" />
       <motion.div
         initial={{ opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
-        className="w-full max-w-[380px]"
+        className="relative w-full max-w-[380px]"
       >
         <div className="mb-8 flex flex-col items-center text-center">
-          <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-lg bg-ink-900 text-white">
-            <ShieldCheck className="h-5 w-5" />
+          <div className="mb-5 flex h-12 w-12 items-center justify-center rounded-full border border-gold-500/60 text-gold-500">
+            <ShieldCheck className="h-5 w-5" strokeWidth={1.5} />
           </div>
-          <h1 className="font-display text-lg font-semibold tracking-tight text-ink-900">User Sign In</h1>
-          <p className="mt-1 text-sm text-ink-500">
+          <p className="text-[10px] font-semibold uppercase tracking-[0.34em] text-gold-500">Unlistedd · Staff</p>
+          <h1 className="mt-2 font-statement text-3xl font-light tracking-tight text-mist-100">User Sign In</h1>
+          <p className="mt-2 text-sm text-blush-300/80">
             {step === "phone"
               ? "Walk-in Desk & QR Scanner access — sign in with your mobile number."
               : `We sent a WhatsApp message with a verification code to +91 ${mobile}.`}
           </p>
         </div>
 
-        <div className="rounded-xl2 border border-mist-200 bg-white p-6 shadow-soft">
+        <div className="rounded-md border border-gold-500/20 bg-white p-6 shadow-2xl shadow-black/30">
           {step === "phone" ? (
             <form onSubmit={sendOtp} className="space-y-4">
               <div>

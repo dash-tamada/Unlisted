@@ -81,13 +81,13 @@ function PartnerDashboard({ stats }: { stats: PartnerStats | null }) {
         </div>
       )}
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard label="Total Events" value={stats?.totals.totalEvents ?? 0} icon={Megaphone} accent="ink" index={0} />
         <StatCard label="Live Events" value={stats?.totals.liveEvents ?? 0} icon={Radio} accent="success" index={1} />
         <StatCard label="Upcoming Events" value={stats?.totals.upcomingEvents ?? 0} icon={CalendarClock} accent="brand" index={2} />
         <StatCard label="Completed Events" value={stats?.totals.completedEvents ?? 0} icon={CheckCircle2} accent="gold" index={3} />
       </div>
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard label="Pending Approval" value={stats?.totals.pendingApprovalEvents ?? 0} icon={ClipboardCheck} accent="gold" index={0} />
         <StatCard label="Tickets Sold" value={stats?.totals.totalTicketsSold ?? 0} icon={TicketIcon} accent="brand" index={1} />
         <StatCard label="Total Attendees" value={stats?.totals.totalAttendees ?? 0} icon={Users} accent="ink" index={2} />
@@ -96,7 +96,7 @@ function PartnerDashboard({ stats }: { stats: PartnerStats | null }) {
 
       <div>
         <h2 className="mb-3 font-display text-sm font-semibold uppercase tracking-wide text-ink-500">Ticket Sales (Orders)</h2>
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <div className="grid grid-cols-2 gap-3 sm:gap-4 sm:grid-cols-3">
           <StatCard label="Today" value={stats?.sales.today ?? 0} icon={ShoppingCart} accent="brand" index={0} />
           <StatCard label="This Week" value={stats?.sales.thisWeek ?? 0} icon={ShoppingCart} accent="gold" index={1} />
           <StatCard label="This Month" value={stats?.sales.thisMonth ?? 0} icon={ShoppingCart} accent="success" index={2} />
@@ -105,7 +105,7 @@ function PartnerDashboard({ stats }: { stats: PartnerStats | null }) {
 
       <div>
         <h2 className="mb-3 font-display text-sm font-semibold uppercase tracking-wide text-ink-500">Revenue</h2>
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 sm:gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <StatCard label="Gross Revenue" value={stats?.revenue.gross ?? 0} prefix="₹" icon={IndianRupee} accent="ink" index={0} />
           <StatCard label="Discounts" value={stats?.revenue.discounts ?? 0} prefix="₹" icon={IndianRupee} accent="gold" index={1} />
           <StatCard label="Taxes" value={stats?.revenue.taxes ?? 0} prefix="₹" icon={IndianRupee} accent="brand" index={2} />
@@ -118,7 +118,7 @@ function PartnerDashboard({ stats }: { stats: PartnerStats | null }) {
           <h2 className="mb-3 font-display text-sm font-semibold uppercase tracking-wide text-ink-500">
             Traffic &amp; Checkout Funnel — Last {stats.ticketing.windowDays} Days
           </h2>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 sm:gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <StatCard label="Visitors" value={stats.ticketing.visitors} icon={Users} accent="brand" index={0} />
             <StatCard label="Checkout Started" value={stats.ticketing.checkoutStarted} icon={MousePointerClick} accent="gold" index={1} />
             <StatCard label="Successful Orders" value={stats.ticketing.successfulOrders} icon={ShoppingCart} accent="success" index={2} />
@@ -240,7 +240,7 @@ function PlatformDashboard({ stats }: { stats: PlatformStats | null }) {
         <p className="mt-1 text-sm text-ink-500">A snapshot of your event performance across the platform.</p>
       </div>
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 sm:grid-cols-2 lg:grid-cols-5">
         <StatCard label="Total Events" value={stats?.totalCampaigns ?? 0} icon={Megaphone} accent="ink" index={0} />
         <StatCard label="Live Events" value={stats?.liveCampaigns ?? 0} icon={Radio} accent="success" index={1} />
         <StatCard label="Draft Events" value={stats?.draftCampaigns ?? 0} icon={FileEdit} accent="gold" index={2} />
@@ -251,7 +251,7 @@ function PlatformDashboard({ stats }: { stats: PlatformStats | null }) {
       {stats?.eventPartners && (
         <div>
           <h2 className="mb-3 font-display text-sm font-semibold uppercase tracking-wide text-ink-500">Event Partners</h2>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid grid-cols-2 gap-3 sm:gap-4 sm:grid-cols-2 lg:grid-cols-3">
             <StatCard label="Total Event Partners" value={stats.eventPartners.totalPartners} icon={Building2} accent="ink" index={0} />
             <StatCard label="Active Event Partners" value={stats.eventPartners.activePartners} icon={Building2} accent="success" index={1} />
             <StatCard label="Pending Event Approvals" value={stats.eventPartners.pendingApprovals} icon={ClipboardCheck} accent="gold" index={2} />
@@ -277,7 +277,7 @@ function PlatformDashboard({ stats }: { stats: PlatformStats | null }) {
         <h2 className="mb-3 font-display text-sm font-semibold uppercase tracking-wide text-ink-500">
           Ticketing — Last {stats?.ticketing?.windowDays ?? 30} Days
         </h2>
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
+        <div className="grid grid-cols-2 gap-3 sm:gap-4 sm:grid-cols-2 lg:grid-cols-5">
           <StatCard label="Visitors" value={stats?.ticketing?.visitors ?? 0} icon={Users} accent="brand" index={0} />
           <StatCard label="Checkout Started" value={stats?.ticketing?.checkoutStarted ?? 0} icon={MousePointerClick} accent="gold" index={1} />
           <StatCard label="Successful Orders" value={stats?.ticketing?.successfulOrders ?? 0} icon={ShoppingCart} accent="success" index={2} />

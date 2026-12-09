@@ -81,45 +81,72 @@ function NavLinks({
   nav: typeof PLATFORM_NAV;
 }) {
   return (
-    <nav className="flex-1 space-y-1 px-3 py-2">
-      {nav.map((item) => {
-        const active = pathname === item.href || (item.href !== "/admin/events" && pathname?.startsWith(item.href));
-        const isCampaigns = item.href === "/admin/events" && pathname?.startsWith("/admin/events") && pathname !== "/admin/events/new";
-        const isActive = item.href === "/admin/events" ? isCampaigns : active;
-        return (
-          <Link
-            key={item.href}
-            href={item.href}
-            onClick={onNavigate}
-            className={cn(
-              "flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium transition-all duration-200",
-              isActive ? "bg-brand-500 text-mist-100 shadow-soft" : "text-ink-600 hover:bg-mist-100 hover:text-ink-900"
-            )}
-          >
-            <item.icon className="h-4.5 w-4.5" />
-            {item.label}
-          </Link>
-        );
-      })}
+    <nav className="flex-1 overflow-y-auto px-3 py-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      <p className="px-3.5 pb-3 text-[9px] font-semibold uppercase tracking-[0.34em] text-gold-500/70">Menu</p>
+      <div className="space-y-0.5">
+        {nav.map((item) => {
+          const active = pathname === item.href || (item.href !== "/admin/events" && pathname?.startsWith(item.href));
+          const isCampaigns = item.href === "/admin/events" && pathname?.startsWith("/admin/events") && pathname !== "/admin/events/new";
+          const isActive = item.href === "/admin/events" ? isCampaigns : active;
+          return (
+            <Link
+              key={item.href}
+              href={item.href}
+              onClick={onNavigate}
+              className={cn(
+                "group relative flex items-center gap-3 rounded-md px-3.5 py-2.5 text-[13px] font-medium transition-colors duration-200",
+                isActive ? "bg-white/[0.07] text-gold-400" : "text-blush-300/75 hover:bg-white/[0.04] hover:text-mist-100"
+              )}
+            >
+              {/* Gold marker on the active row — the brand book's hairline. */}
+              <span
+                aria-hidden
+                className={cn(
+                  "absolute inset-y-2 left-0 w-[2px] rounded-full bg-gold-500 transition-opacity",
+                  isActive ? "opacity-100" : "opacity-0"
+                )}
+              />
+              <item.icon className={cn("h-4 w-4", isActive ? "text-gold-500" : "text-blush-300/60 group-hover:text-mist-100")} strokeWidth={1.75} />
+              {item.label}
+            </Link>
+          );
+        })}
+      </div>
     </nav>
+  );
+}
+
+/** Gold symbol + wordmark lockup at the top of the burgundy sidebar. */
+function SidebarBrand({ isPartner }: { isPartner: boolean }) {
+  return (
+    <Link href="/admin/dashboard" className="flex items-center gap-3 text-gold-500" aria-label="UNLISTEDD admin home">
+      <UnlisteddSymbol className="h-10 w-auto shrink-0" />
+      <div>
+        <UnlisteddWordmark title="UNLISTEDD" className="h-[15px] w-auto" />
+        <p className="mt-1.5 text-[9px] font-semibold uppercase tracking-[0.3em] text-blush-300/60">
+          {isPartner ? "Partner Portal" : "Console"}
+        </p>
+      </div>
+    </Link>
   );
 }
 
 function AccountFooter({ adminName }: { adminName?: string | null }) {
   return (
-    <div className="border-t border-mist-200/70 px-3 py-4">
-      <div className="flex items-center gap-3 rounded-xl px-3 py-2.5">
+    <div className="border-t border-gold-500/15 px-3 py-4">
+      <div className="flex items-center gap-3 rounded-md px-3 py-2">
         <Link href="/admin/settings" className="flex min-w-0 flex-1 items-center gap-3">
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-100 text-xs font-semibold text-brand-700">
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-gold-500/50 font-display text-sm font-semibold text-gold-400">
             {(adminName || "A").slice(0, 1).toUpperCase()}
           </div>
           <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-medium text-ink-900 hover:text-brand-600">{adminName || "Administrator"}</p>
+            <p className="truncate text-[13px] font-medium text-mist-100 hover:text-gold-400">{adminName || "Administrator"}</p>
+            <p className="text-[9px] font-semibold uppercase tracking-[0.28em] text-blush-300/50">Signed in</p>
           </div>
         </Link>
         <button
           onClick={() => signOut({ callbackUrl: "/admin/login" })}
-          className="rounded-lg p-2 text-ink-500 hover:bg-mist-100 hover:text-danger transition-colors"
+          className="rounded-md p-2 text-blush-300/60 transition-colors hover:bg-white/[0.06] hover:text-gold-400"
           aria-label="Sign out"
         >
           <LogOut className="h-4 w-4" />
@@ -173,17 +200,20 @@ export function AdminShell({
   }, [isPartner, pathname, router]);
 
   return (
-    <div className="min-h-screen bg-mist-50">
+    // admin-ui scopes the console styling in app/globals.css (page titles,
+    // section labels, corner radii, borders) so every admin page picks it up
+    // without each one being edited.
+    <div className="admin-ui min-h-screen">
       {/* Mobile / tablet top bar — the sidebar below is desktop-only (lg:flex),
           so anything under 1024px needs its own way to open navigation. */}
-      <header className="sticky top-0 z-40 flex items-center justify-between border-b border-mist-200 bg-white px-4 py-3 lg:hidden">
-        <Link href="/admin/dashboard" className="flex items-center gap-2.5 text-brand-500" aria-label="UNLISTEDD admin home">
+      <header className="sticky top-0 z-40 flex items-center justify-between border-b border-gold-500/20 bg-brand-700 px-4 py-3 lg:hidden">
+        <Link href="/admin/dashboard" className="flex items-center gap-2.5 text-gold-500" aria-label="UNLISTEDD admin home">
           <UnlisteddSymbol className="h-8 w-auto shrink-0" />
           <UnlisteddWordmark className="h-[14px] w-auto" />
         </Link>
         <button
           onClick={() => setDrawerOpen(true)}
-          className="rounded-lg p-2 text-ink-600 hover:bg-mist-100"
+          className="rounded-md p-2 text-blush-300 hover:bg-white/[0.06] hover:text-gold-400"
           aria-label="Open menu"
         >
           <Menu className="h-5 w-5" />
@@ -193,17 +223,11 @@ export function AdminShell({
       {/* Mobile / tablet slide-in drawer */}
       {drawerOpen && (
         <div className="fixed inset-0 z-50 lg:hidden">
-          <div className="absolute inset-0 bg-ink-900/40" onClick={() => setDrawerOpen(false)} />
-          <div className="absolute inset-y-0 left-0 flex w-72 max-w-[85vw] flex-col bg-white shadow-xl">
-            <div className="flex items-center justify-between px-4 py-4">
-              <div className="flex items-center gap-2.5">
-                <UnlisteddSymbol className="h-9 w-auto shrink-0 text-brand-500" />
-                <div>
-                  <UnlisteddWordmark title="UNLISTEDD" className="h-[14px] w-auto text-brand-500" />
-                  <p className="mt-1 text-[11px] text-ink-500">{isPartner ? "Event Partner Portal" : "Event Platform"}</p>
-                </div>
-              </div>
-              <button onClick={() => setDrawerOpen(false)} className="rounded-lg p-2 text-ink-500 hover:bg-mist-100" aria-label="Close menu">
+          <div className="absolute inset-0 bg-ink-950/60 backdrop-blur-[2px]" onClick={() => setDrawerOpen(false)} />
+          <div className="admin-sidebar absolute inset-y-0 left-0 flex w-72 max-w-[85vw] flex-col shadow-2xl">
+            <div className="flex items-center justify-between px-5 py-5">
+              <SidebarBrand isPartner={isPartner} />
+              <button onClick={() => setDrawerOpen(false)} className="rounded-md p-2 text-blush-300 hover:bg-white/[0.06]" aria-label="Close menu">
                 <X className="h-5 w-5" />
               </button>
             </div>
@@ -214,21 +238,18 @@ export function AdminShell({
       )}
 
       <div className="flex">
-        <aside className="fixed inset-y-0 left-0 z-30 hidden w-60 flex-col border-r border-mist-200 bg-white lg:flex">
-          <div className="flex items-center gap-3 px-6 py-6">
-            <UnlisteddSymbol className="h-10 w-auto shrink-0 text-brand-500" />
-            <div>
-              <UnlisteddWordmark title="UNLISTEDD" className="h-4 w-auto text-brand-500" />
-              <p className="mt-1 text-[11px] text-ink-500">{isPartner ? "Event Partner Portal" : "Event Platform"}</p>
-            </div>
+        <aside className="admin-sidebar fixed inset-y-0 left-0 z-30 hidden w-64 flex-col lg:flex">
+          <div className="px-6 pb-5 pt-7">
+            <SidebarBrand isPartner={isPartner} />
           </div>
+          <div className="mx-6 h-px bg-gradient-to-r from-gold-500/40 via-gold-500/15 to-transparent" />
 
           <NavLinks pathname={pathname} nav={nav} />
           <AccountFooter adminName={adminName} />
         </aside>
 
-        <div className="flex-1 lg:pl-64">
-          <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 md:px-8 md:py-8">{children}</main>
+        <div className="min-w-0 flex-1 lg:pl-64">
+          <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 md:px-10 md:py-10">{children}</main>
         </div>
       </div>
     </div>

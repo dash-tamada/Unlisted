@@ -26,30 +26,30 @@ export function StaffShell({
   }
 
   return (
-    <div className="min-h-dvh bg-mist-50">
-      <header className="sticky top-0 z-20 border-b border-mist-200 bg-white/90 backdrop-blur">
+    <div className="admin-ui min-h-dvh">
+      <header className="sticky top-0 z-20 border-b border-gold-500/20 bg-brand-700">
         <div className="mx-auto flex max-w-3xl items-center justify-between px-4 py-3.5">
-          <Link href="/staff" className="flex items-center gap-2">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-ink-900 text-white">
-              <ShieldCheck className="h-4 w-4" />
+          <Link href="/staff" className="flex items-center gap-2.5">
+            <div className="flex h-8 w-8 items-center justify-center rounded-full border border-gold-500/50 text-gold-500">
+              <ShieldCheck className="h-4 w-4" strokeWidth={1.75} />
             </div>
             <div>
-              <p className="font-display text-sm font-semibold leading-tight text-ink-900">Staff Portal</p>
-              <p className="text-[11px] leading-tight text-ink-500">{staffName}</p>
+              <p className="text-[10px] font-semibold uppercase leading-tight tracking-[0.28em] text-gold-500">Staff Portal</p>
+              <p className="mt-0.5 text-[12px] leading-tight text-mist-100">{staffName}</p>
             </div>
           </Link>
           <div className="flex items-center gap-1">
             {showAdminLink && (
               <Link
                 href="/admin/dashboard"
-                className="flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-medium text-ink-500 hover:bg-mist-100 hover:text-ink-900"
+                className="flex items-center gap-1.5 rounded-md px-3 py-2 text-xs font-medium text-blush-300 hover:bg-white/[0.06] hover:text-gold-400"
               >
                 <LayoutDashboard className="h-3.5 w-3.5" /> Admin Panel
               </Link>
             )}
             <button
               onClick={handleLogout}
-              className="flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-medium text-ink-500 hover:bg-mist-100 hover:text-danger"
+              className="flex items-center gap-1.5 rounded-md px-3 py-2 text-xs font-medium text-blush-300 hover:bg-white/[0.06] hover:text-gold-400"
             >
               <LogOut className="h-3.5 w-3.5" /> Sign out
             </button>
