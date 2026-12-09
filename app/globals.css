@@ -236,17 +236,34 @@
 
 /* Soft burgundy depth behind the storefront: a lighter pool of burgundy at
    the top fading into the deeper ground, so long pages are not one flat
-   colour. Fixed, so it does not repaint on scroll. */
+   colour.
+
+   Painted on a position:fixed pseudo-element promoted to its own layer —
+   NOT with background-attachment: fixed. That property forces Chrome to
+   repaint the whole page-height element on every scroll frame, which
+   measured at up to 2s per frame on the homepage. A fixed layer is just
+   composited, so scrolling costs nothing. */
 .storefront-ground {
+  position: relative;
+  isolation: isolate;
   background-color: rgb(var(--c-background));
+}
+
+.storefront-ground::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
   background-image:
     radial-gradient(120% 60% at 50% -10%, rgba(122, 46, 69, 0.55), transparent 60%),
     radial-gradient(80% 50% at 100% 100%, rgba(82, 27, 45, 0.5), transparent 70%);
-  background-attachment: fixed;
+  transform: translateZ(0);
+  will-change: transform;
 }
 
-[data-theme="light"] .storefront-ground {
-  background-image: none;
+[data-theme="light"] .storefront-ground::before {
+  display: none;
 }
 
 /* ===== Brand splash (Aug 2026) =====
