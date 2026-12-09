@@ -10,7 +10,7 @@
  * written to the database; this bypasses the app entirely.
  *
  * Run (Node 18+; loads .env.local for the PINNACLE_* vars):
- *   node --env-file=.env.local scripts/test-new-templates.mjs 9948745014
+ *   node --env-file=.env.local scripts/test-new-templates.mjs <10-digit-mobile>
  *
  * Accepts either a bare 10-digit Indian mobile number (gets +91 prepended,
  * same as the rest of this app) or a full +91XXXXXXXXXX number.
@@ -21,7 +21,7 @@
  */
 let to = process.argv[2];
 if (!to) {
-  console.error("Usage: node --env-file=.env.local scripts/test-new-templates.mjs 9948745014");
+  console.error("Usage: node --env-file=.env.local scripts/test-new-templates.mjs <10-digit-mobile>");
   process.exit(1);
 }
 if (!to.startsWith("+")) {
@@ -81,7 +81,7 @@ const feedbackOk = await sendTemplate("Feedback form invite", feedbackTemplate, 
     parameters: [
       { type: "text", text: "Test User" },
       { type: "text", text: "Sunburn Festival 2026" },
-      { type: "text", text: "https://getout.live/feedback/8XK29D" },
+      { type: "text", text: "https://example.com/feedback/8XK29D" },
     ],
   },
 ]);

@@ -28,25 +28,10 @@ async function main() {
   console.log("Change this password immediately after first login in a real deployment.");
 }
 
-/** Grants /admin access to a specific phone number via the storefront
- *  Customer login, instead of email/password. Deliberately not exposed in
- *  any UI — see Customer.isAdmin in prisma/schema.prisma — so this is the
- *  only supported way to add another phone-based admin besides editing the
- *  database directly. The migration that introduced Customer.isAdmin
- *  already seeds this same number for `prisma migrate deploy` runs; this
- *  mirrors it here so `npm run seed` alone is also enough. */
-async function seedPhoneAdmin() {
-  const mobile = "+919948745014";
-  await prisma.customer.upsert({
-    where: { mobile },
-    update: { isAdmin: true },
-    create: { mobile, isAdmin: true },
-  });
-  console.log(`Seeded phone-based admin: ${mobile}`);
-}
+// Phone-based admins (Customer.isAdmin, see prisma/schema.prisma) are not
+// seeded: grant one deliberately by setting isAdmin on that Customer row.
 
 main()
-  .then(seedPhoneAdmin)
   .catch((e) => {
     console.error(e);
     process.exit(1);

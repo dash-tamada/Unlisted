@@ -52,7 +52,7 @@ This replaces "admin shares the link/QR directly":
 ### 5. Phone-number-based admin access
 
 - `Customer.isAdmin` (boolean, default `false`, no UI toggle anywhere — deliberately only settable via direct DB access or the migration/seed script, so a compromised/guessed phone number can't self-escalate).
-- `+919948745014` is seeded as admin both in the migration (`INSERT ... ON CONFLICT`) and in `prisma/seed.ts` (`seedPhoneAdmin()`), so either `prisma migrate deploy` or `npm run seed` alone grants it.
+- No phone number is seeded as admin on UNLISTEDD. To grant one, set `isAdmin = true` on that `Customer` row directly.
 - `lib/require-admin.ts` now accepts either a normal NextAuth session **or** a signed-in `Customer` flagged `isAdmin`.
 - `middleware.ts` was deleted (Edge runtime can't run `crypto.createHmac` to verify the customer cookie) — `/admin` protection moved into `app/admin/(shell)/layout.tsx`, matching the page-level-guard pattern `app/staff/(shell)/layout.tsx` already used for the same reason.
 - Signed-in phone-admins see an "Admin Panel" link in their storefront header dropdown.
