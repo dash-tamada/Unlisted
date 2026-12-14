@@ -11,6 +11,7 @@ import { PlatformGstSettings } from "@/components/admin/PlatformGstSettings";
 import { PlatformRefundSettings } from "@/components/admin/PlatformRefundSettings";
 import { PlatformWhatsAppSettings } from "@/components/admin/PlatformWhatsAppSettings";
 import { CompanySettingsPanel } from "@/components/admin/CompanySettingsPanel";
+import { SITE_PAGE_DEFAULTS } from "@/lib/site-page-defaults";
 
 type SocialLinks = {
   facebookUrl: string;
@@ -39,14 +40,10 @@ type SitePages = {
   termsContent: string;
 };
 
-const EMPTY_SITE_PAGES: SitePages = {
-  aboutContent: "",
-  contactContent: "",
-  privacyContent: "",
-  refundPolicyContent: "",
-  cancellationPolicyContent: "",
-  termsContent: "",
-};
+// Fields start from the same default text the public pages fall back to
+// (lib/site-page-defaults.ts), so an admin edits the live wording instead of
+// a blank box. A field left empty also shows that default on the site.
+const EMPTY_SITE_PAGES: SitePages = { ...SITE_PAGE_DEFAULTS };
 
 export default function SettingsPage() {
   const { data: session } = useSession();
@@ -106,12 +103,12 @@ export default function SettingsPage() {
       .then((data) => {
         if (data.settings) {
           setPages({
-            aboutContent: data.settings.aboutContent || "",
-            contactContent: data.settings.contactContent || "",
-            privacyContent: data.settings.privacyContent || "",
-            refundPolicyContent: data.settings.refundPolicyContent || "",
-            cancellationPolicyContent: data.settings.cancellationPolicyContent || "",
-            termsContent: data.settings.termsContent || "",
+            aboutContent: data.settings.aboutContent || SITE_PAGE_DEFAULTS.aboutContent,
+            contactContent: data.settings.contactContent || SITE_PAGE_DEFAULTS.contactContent,
+            privacyContent: data.settings.privacyContent || SITE_PAGE_DEFAULTS.privacyContent,
+            refundPolicyContent: data.settings.refundPolicyContent || SITE_PAGE_DEFAULTS.refundPolicyContent,
+            cancellationPolicyContent: data.settings.cancellationPolicyContent || SITE_PAGE_DEFAULTS.cancellationPolicyContent,
+            termsContent: data.settings.termsContent || SITE_PAGE_DEFAULTS.termsContent,
           });
         }
       })
