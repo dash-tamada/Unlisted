@@ -132,6 +132,14 @@ const DEMOS: Demo[] = [
 ];
 
 async function remove() {
+  // Ticket -> Campaign is onDelete: Restrict (a sold admission is part of the
+  // financial record), so any tickets booked against a demo event — e.g. by
+  // scripts/seed-demo-bookings.ts — have to go first or the delete fails.
+  // Orders and registrations cascade with the campaign.
+  const tickets = await prisma.ticket.deleteMany({
+    where: { campaign: { code: { startsWith: CODE_PREFIX } } },
+  });
+  if (tickets.count > 0) console.log(`Removed ${tickets.count} ticket(s) booked on demo events.`);
   const result = await prisma.campaign.deleteMany({
     where: { code: { startsWith: CODE_PREFIX } },
   });
