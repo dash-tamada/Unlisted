@@ -166,13 +166,13 @@ export function EventPageContent({
             </p>
           )}
           <h1
-            className="mt-4 font-display font-bold uppercase leading-[0.95] tracking-[0.01em] text-on-surface"
-            style={{ fontSize: "clamp(2.25rem, 5vw, 4rem)" }}
+            className="page-title mt-4 font-display font-bold uppercase leading-[0.95] tracking-[0.01em] text-on-surface"
+            style={{ fontSize: "clamp(2.75rem, 7.5vw, 6.5rem)" }}
           >
-            {campaign.name}
+            <span>{campaign.name}</span>
           </h1>
           {campaign.subtitle && (
-            <p className="mt-3 max-w-2xl font-statement text-lg font-light text-on-surface/75 sm:text-xl">
+            <p className="page-rise mt-3 max-w-2xl font-statement text-lg font-light text-on-surface/75 sm:text-xl">
               {campaign.subtitle}
             </p>
           )}
@@ -186,7 +186,7 @@ export function EventPageContent({
       {/* ------------------------------------------------- BODY */}
       <div className="mx-auto grid w-full max-w-6xl gap-10 px-4 pb-28 pt-10 sm:px-6 lg:grid-cols-[minmax(0,1fr)_360px]">
         <div className="min-w-0 space-y-10">
-          <section>
+          <section data-reveal="rise">
             <Heading>About</Heading>
             <div className="mt-3">
               {about ? (
@@ -200,7 +200,7 @@ export function EventPageContent({
           </section>
 
           {hasFacts && (
-            <section>
+            <section data-reveal="rise">
               <Heading>Things to know</Heading>
               <ul className="mt-4 grid gap-3 sm:grid-cols-2">
                 {campaign.language && <Fact icon={Languages}>Event will be in {campaign.language}</Fact>}
@@ -213,7 +213,7 @@ export function EventPageContent({
           )}
 
           {tags.length > 0 && (
-            <section>
+            <section data-reveal="rise">
               <Heading>Highlights</Heading>
               <ul className="mt-4 grid gap-3 sm:grid-cols-2">
                 {tags.map((tag) => (
@@ -226,7 +226,7 @@ export function EventPageContent({
           )}
 
           {organiser && (
-            <section>
+            <section data-reveal="rise">
               <Heading>Organised by</Heading>
               {/* The whole card is the click target (same pattern as
                   VenueCard/RailRow above) — it opens this organiser's own
@@ -278,7 +278,7 @@ export function EventPageContent({
           )}
 
           {faq.length > 0 && (
-            <section>
+            <section data-reveal="rise">
               <Heading>Frequently asked</Heading>
               <div className="mt-4 divide-y divide-outline-variant border-y border-outline-variant">
                 {faq.map((item, i) => (
@@ -297,7 +297,7 @@ export function EventPageContent({
           )}
 
           {rules.length > 0 && (
-            <section>
+            <section data-reveal="rise">
               <Heading>More</Heading>
               {/* Native disclosure rather than a link to another page: the
                   terms are short, and a round trip to read six bullet points
@@ -334,7 +334,7 @@ export function EventPageContent({
             </section>
           )}
           {isPast && eventPhotos.length > 0 && (
-            <section>
+            <section data-reveal="rise">
               <Heading>Event photos</Heading>
               <div className="mt-4">
                 <EventPhotoGallery photos={eventPhotos} />
@@ -343,7 +343,7 @@ export function EventPageContent({
           )}
 
           {!isPast && (
-            <section>
+            <section data-reveal="rise">
               <InterestButton
                 code={campaign.code}
                 initialCount={interestCount}
@@ -368,7 +368,7 @@ export function EventPageContent({
             {ctaLabel ? (
               <Link
                 href={`/campaign/${campaign.code}/event/register`}
-                className="eyebrow mt-5 flex w-full items-center justify-center rounded-sm bg-primary px-7 py-4 !tracking-[0.3em] text-on-primary transition-colors duration-quick hover:bg-on-surface"
+                className="btn-door eyebrow mt-5 w-full"
               >
                 {ctaLabel}
               </Link>

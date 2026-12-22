@@ -55,10 +55,13 @@ export function EventCard({ event, variant = "upcoming" }: { event: StorefrontEv
     <div
       // No fixed width: this fills whatever container holds it, whether
       // that's a grid cell or a fixed-width rail item.
+      data-reveal="slit"
+      // MotionRoot may mark this as seen before React has hydrated it.
+      suppressHydrationWarning
       className="group flex h-full w-full flex-col"
     >
       <Link href={`/campaign/${event.code}/event`} className="block">
-      <div className="relative aspect-[3/4] w-full overflow-hidden rounded-card bg-surface-container ring-1 ring-glass-stroke transition-all duration-smooth ease-expo group-hover:-translate-y-1.5 group-hover:shadow-[0_30px_60px_-24px_rgba(10,2,6,0.9)] group-hover:ring-primary/60">
+      <div className="slit relative aspect-[3/4] w-full overflow-hidden rounded-card bg-surface-container ring-1 ring-glass-stroke transition-[transform,box-shadow] duration-smooth ease-expo group-hover:-translate-y-1.5 group-hover:shadow-[0_30px_60px_-24px_rgba(10,2,6,0.9)] group-hover:ring-primary/60">
         {event.imageUrl ? (
           // next/image rather than a plain <img>: the source artwork is a
           // 900x1200 JPEG and this renders it at roughly 170-240px wide.
@@ -94,7 +97,7 @@ export function EventCard({ event, variant = "upcoming" }: { event: StorefrontEv
         )}
 
         {variant === "past" && (
-          <span className="eyebrow absolute left-2.5 top-2.5 rounded-sm border border-glass-stroke bg-glass-fill px-2 py-1 !text-[9px] !tracking-[0.25em] text-on-surface-variant backdrop-blur">
+          <span className="eyebrow absolute left-2.5 top-2.5 rounded-sm border border-glass-stroke bg-surface/90 px-2 py-1 !text-[9px] !tracking-[0.25em] text-on-surface-variant">
             Ended
           </span>
         )}
@@ -118,7 +121,7 @@ export function EventCard({ event, variant = "upcoming" }: { event: StorefrontEv
           aria-label={wishlisted ? "Remove from wishlist" : "Add to wishlist"}
           className={cn(
             // Always visible on touch, where there is no hover to reveal it.
-            "absolute right-2.5 top-2.5 flex h-8 w-8 items-center justify-center rounded-sm border border-glass-stroke bg-glass-fill backdrop-blur transition-all duration-quick ease-spring active:scale-90",
+            "absolute right-2.5 top-2.5 flex h-8 w-8 items-center justify-center rounded-sm border border-glass-stroke bg-surface/90 transition-[color,border-color,transform] duration-quick ease-spring active:scale-90",
             wishlisted
               ? "opacity-100"
               : "opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100"
@@ -133,7 +136,7 @@ export function EventCard({ event, variant = "upcoming" }: { event: StorefrontEv
         </button>
       </div>
 
-      <div className="mt-4 min-w-0">
+      <div className="slit-after mt-4 min-w-0">
         {event.startDate && (
           <p className="eyebrow !text-[10px] !tracking-[0.3em] text-primary">
             {formatEventDateIST(event.startDate, "EEE · d MMM")}

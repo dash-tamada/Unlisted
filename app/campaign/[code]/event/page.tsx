@@ -39,7 +39,7 @@ export default async function EventDetailsPage({ params }: { params: { code: str
     <div className="relative min-h-dvh bg-background font-sans text-on-background antialiased">
       <StorefrontHeader />
 
-      <div className="mx-auto w-full max-w-5xl px-4 pt-5 sm:px-6">
+      <div className="mx-auto w-full max-w-6xl px-4 pt-5 sm:px-6">
         <Link
           href="/events"
           className="inline-flex items-center gap-1.5 font-ui text-label-md text-on-surface-variant transition-colors duration-quick hover:text-on-surface"

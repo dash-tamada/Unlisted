@@ -1,12 +1,13 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { X } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { StorefrontHeader } from "@/components/public/StorefrontHeader";
 import { EventRow } from "@/components/public/EventRow";
 import { StorefrontEvent } from "@/components/public/EventCard";
 import { Footer } from "@/components/public/Footer";
+import { VIBE_LABELS } from "@/lib/vibes";
+import { cn } from "@/lib/cn";
 
 /** Client half of /events — same search-filtering pattern as the homepage,
  *  but every matching event renders in a full grid (no horizontal scroll,
@@ -57,22 +58,43 @@ export function AllEventsClient({
     <>
       <StorefrontHeader query={query} onQueryChange={setQuery} />
 
-      <div className="mx-auto w-full max-w-5xl px-4 pt-7 sm:px-6 sm:pt-9">
-        <p className="eyebrow flex items-center gap-3 text-primary">
-          <span aria-hidden className="h-px w-6 bg-primary/70" />
-          Unlistedd
+      <div className="mx-auto w-full max-w-7xl px-4 pt-10 sm:px-6 sm:pt-20">
+        <h1 className="page-title statement pb-2 !leading-[1.05] text-[4rem] text-on-surface sm:text-[clamp(6rem,13vw,12rem)]">
+          <span>all events</span>
+        </h1>
+        <p className="page-rise mt-2 font-ui text-body-md text-on-surface-variant">
+          Everything live or coming up on UNLISTEDD.
         </p>
-        <h1 className="statement mt-3 pb-1 !leading-[1.1] text-[2.75rem] text-on-surface sm:text-[4rem]">all events</h1>
-        <p className="mt-2 font-ui text-body-sm text-on-surface-variant">Everything live or coming up on UNLISTEDD.</p>
+      </div>
 
-        {category && (
-          <button
-            onClick={() => setCategory("")}
-            className="mt-4 flex items-center gap-1.5 rounded-full bg-primary-container/15 px-3 py-1.5 text-xs font-medium text-primary transition-colors hover:bg-primary-container/25"
-          >
-            {category} <X className="h-3.5 w-3.5" />
-          </button>
-        )}
+      {/* Stays with you down the page, tucked under the header whenever the
+          header is showing. */}
+      <div className="filter-bar mt-8 border-y border-glass-stroke bg-background">
+        <div
+          role="group"
+          aria-label="Filter by vibe"
+          className="mx-auto flex w-full max-w-7xl gap-2 overflow-x-auto px-4 py-3 sm:px-6 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        >
+          {["", ...VIBE_LABELS].map((v) => {
+            const on = category.toLowerCase() === v.toLowerCase();
+            return (
+              <button
+                key={v || "all"}
+                type="button"
+                aria-pressed={on}
+                onClick={() => setCategory(v)}
+                className={cn(
+                  "h-11 shrink-0 rounded-sm border px-5 font-ui text-label-md transition-colors duration-quick",
+                  on
+                    ? "border-primary bg-primary text-on-primary"
+                    : "border-glass-stroke text-on-surface-variant hover:border-primary hover:text-primary"
+                )}
+              >
+                {v || "Everything"}
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       {nothingFound ? (
@@ -87,8 +109,8 @@ export function AllEventsClient({
         </div>
       ) : (
         <>
-          <EventRow title="Upcoming Events" events={matches.upcoming} variant="upcoming" forceGrid />
-          <EventRow title="Past Events" events={matches.past} variant="past" forceGrid />
+          <EventRow key={`up-${category}`} title="Upcoming Events" events={matches.upcoming} variant="upcoming" forceGrid />
+          <EventRow key={`past-${category}`} title="Past Events" events={matches.past} variant="past" forceGrid />
         </>
       )}
 

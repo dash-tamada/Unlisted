@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
+import { usePathname, useRouter } from "next/navigation";
 import Link from "next/link";
 import { Search, User, UserCircle, LogOut, ShieldCheck, Ticket, Briefcase } from "lucide-react";
 import { cn } from "@/lib/cn";
@@ -9,6 +9,8 @@ import { isPortalRole } from "@/lib/permissions-constants";
 import { LoginModal, type LoginResult } from "./LoginModal";
 import { LocationSelector } from "./LocationSelector";
 import { UnlisteddSymbol, UnlisteddWordmark } from "@/components/brand/UnlisteddLogo";
+import { MazeMark } from "@/components/brand/MazeMark";
+import { useScene, walkMaze } from "@/components/motion/scene";
 import type { StorefrontLocation } from "@/lib/public-campaigns";
 
 type Me = {
@@ -48,6 +50,10 @@ export function StorefrontHeader({
   onLocationChange?: (name: string | null) => void;
 }) {
   const router = useRouter();
+  const pathname = usePathname();
+  const headerRef = useRef<HTMLElement | null>(null);
+  // The symbol fills in along its own walls as the page is read.
+  const brandRef = useScene<HTMLAnchorElement>("page", walkMaze);
   const [me, setMe] = useState<Me>({ signedIn: false });
   const [loginOpen, setLoginOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -70,6 +76,42 @@ export function StorefrontHeader({
   useEffect(() => {
     loadMe();
   }, []);
+
+  // Steps aside on the way down so pinned scenes get the whole screen, and is
+  // back the moment someone scrolls up. An open menu keeps it in place.
+  useEffect(() => {
+    const el = headerRef.current;
+    if (!el) return;
+    const root = document.documentElement;
+    // Where the current direction of travel began. The header only answers to
+    // a deliberate move, not the wobble of a trackpad or a thumb at rest.
+    let turn = window.scrollY;
+    let isAway = false;
+    root.toggleAttribute("data-store", true);
+    function set(away: boolean) {
+      if (away === isAway) return;
+      isAway = away;
+      el!.toggleAttribute("data-away", away);
+      root.toggleAttribute("data-header-away", away);
+    }
+    function onScroll() {
+      const y = window.scrollY;
+      if (menuOpen || y < 160) {
+        set(false);
+        turn = y;
+      } else if (isAway ? y > turn : y < turn) turn = y;
+      else if (Math.abs(y - turn) > (isAway ? 48 : 16)) {
+        set(!isAway);
+        turn = y;
+      }
+    }
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      set(false);
+      root.removeAttribute("data-store");
+    };
+  }, [menuOpen]);
 
   async function handleSignOut() {
     await fetch("/api/public/auth/logout", { method: "POST" });
@@ -239,14 +281,14 @@ export function StorefrontHeader({
 
   return (
     <>
-      <header className="sticky top-0 z-40 border-b border-glass-stroke bg-glass-fill backdrop-blur-xl">
+      <header ref={headerRef} className="site-header sticky top-0 z-40 border-b border-glass-stroke bg-background">
         {/* Phone gutter is px-4, matching every content section below
             (EventRail, BrowseByVibe, the search grid). It used to be
             px-margin-mobile — a 24px token — against 16px sections, so the
             search bar and location sat 8px inboard of every heading and card
             on the page. That reads as the whole page being slightly out of
             true with its own header. */}
-        <div className="mx-auto flex h-20 max-w-7xl items-center gap-3 px-4 md:gap-4 md:px-section-gap">
+        <div className="mx-auto flex h-20 max-w-7xl items-center gap-3 px-4 md:gap-4 md:px-6">
           {/* The mark leads the row at every width. On a phone only the icon
               shows — the wordmark beside it would take a third of the row
               away from the location picker to repeat what the icon already
@@ -254,10 +296,13 @@ export function StorefrontHeader({
               affordance people look for in the top-left without being told. */}
           {/* UNLISTEDD maze symbol (the brand book's secondary identity
               unit, for tight spaces), with the wordmark beside it from sm
-              up. Burgundy on the light theme, antique gold on dark — both
-              via text-primary. */}
-          <Link href="/" className="flex shrink-0 items-center gap-2.5 text-primary" aria-label="UNLISTEDD home">
-            <UnlisteddSymbol className="h-10 w-auto md:h-11" />
+              up, both in ivory. Gold then walks through the symbol with
+              scroll progress, and on hover. */}
+          <Link ref={brandRef} href="/" className="brand-link flex shrink-0 items-center gap-2.5" aria-label="UNLISTEDD home">
+            <span className="relative block">
+              <UnlisteddSymbol className="h-10 w-auto md:h-11" />
+              <MazeMark mode="progress" className="brand-link__fill h-full w-full" />
+            </span>
             <UnlisteddWordmark className="hidden h-[18px] w-auto sm:block" />
           </Link>
 
@@ -274,12 +319,26 @@ export function StorefrontHeader({
           )}
 
           <nav className="hidden items-center gap-7 pl-4 md:flex">
-            <Link href="/" className="eyebrow border-b border-primary pb-1 text-primary">
-              Discover
-            </Link>
-            <Link href="/events" className="eyebrow border-b border-transparent pb-1 text-on-surface-variant transition-colors hover:text-primary">
-              All Events
-            </Link>
+            {(
+              [
+                ["/", "Discover"],
+                ["/events", "All Events"],
+              ] as const
+            ).map(([href, label]) => (
+              <Link
+                key={href}
+                href={href}
+                aria-current={pathname === href ? "page" : undefined}
+                className={cn(
+                  "eyebrow whitespace-nowrap border-b pb-1 transition-colors",
+                  pathname === href
+                    ? "border-primary text-primary"
+                    : "border-transparent text-on-surface-variant hover:text-primary"
+                )}
+              >
+                {label}
+              </Link>
+            ))}
           </nav>
 
           <div className="ml-auto hidden flex-1 items-center justify-end gap-4 md:flex">

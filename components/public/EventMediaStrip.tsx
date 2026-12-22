@@ -24,7 +24,7 @@ export function EventMediaStrip({
 
   return (
     <div className="mx-auto w-full max-w-6xl px-4 sm:px-6">
-      <div className="relative aspect-[16/9] w-full overflow-hidden rounded-card bg-surface-container sm:aspect-[2.2/1]">
+      <div className="page-slit relative aspect-[16/9] w-full overflow-hidden rounded-card bg-surface-container sm:aspect-[2.2/1]">
         {/* Fill layer — scaled past the frame so the blur has material to
             work with at the edges instead of smearing the frame's own
             border inward. */}

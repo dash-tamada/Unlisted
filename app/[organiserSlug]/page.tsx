@@ -53,7 +53,7 @@ export default async function OrganiserPage({ params }: { params: { organiserSlu
     <div className="min-h-dvh bg-background font-sans text-on-background antialiased">
       <StorefrontHeader />
 
-      <div className="mx-auto w-full max-w-5xl px-4 pt-5 sm:px-6">
+      <div className="mx-auto w-full max-w-7xl px-4 pt-5 sm:px-6">
         <Link
           href="/events"
           className="inline-flex items-center gap-1.5 font-ui text-label-md text-on-surface-variant transition-colors duration-quick hover:text-on-surface"
@@ -62,7 +62,7 @@ export default async function OrganiserPage({ params }: { params: { organiserSlu
         </Link>
       </div>
 
-      <div className="mx-auto w-full max-w-5xl px-4 pt-6 sm:px-6">
+      <div className="mx-auto w-full max-w-7xl px-4 pt-6 sm:px-6">
         {/* Banner card — the organiser's own most-recently-published event
             image as the backdrop (see getOrganiserPageData's comment: there
             is no dedicated organiser image field, this reuses whatever
@@ -86,7 +86,7 @@ export default async function OrganiserPage({ params }: { params: { organiserSlu
                 reasoning as the compact "Organised by" card this page was
                 reached from. White background so it reads against any
                 banner photo, not just the fallback gradient. */}
-            <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-white font-editorial text-lg font-bold text-on-surface sm:h-16 sm:w-16 sm:text-xl">
+            <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-primary font-display text-lg font-bold text-on-primary sm:h-16 sm:w-16 sm:text-xl">
               {organiser.name.trim().charAt(0).toUpperCase()}
             </div>
             <div className="min-w-0">

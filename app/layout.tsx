@@ -2,7 +2,10 @@ import type { Metadata, Viewport } from "next";
 import { Montserrat, Outfit, Saira_Condensed } from "next/font/google";
 import Script from "next/script";
 import { MetaPixelPageView } from "@/components/public/MetaPixelPageView";
+import { MotionRoot } from "@/components/motion/MotionRoot";
+import { RouteCurtain } from "@/components/motion/RouteCurtain";
 import "./globals.css";
+import "./motion.css";
 
 // Google Analytics 4 (see analytics.google.com -> Admin -> Data streams ->
 // your site for the property this reports into). Left unset in an
@@ -61,6 +64,12 @@ export const viewport: Viewport = {
   themeColor: "#521B2D",
 };
 
+// Runs before the first paint. Turns entrances on (and off again if the app's
+// JavaScript never arrives, so nothing can stay hidden), and decides whether
+// the opening plays: once per tab, homepage arrivals only. The storage key
+// matches INTRO_SEEN_KEY in components/public/BrandSplash.tsx.
+const MOTION_BOOT = `(function(){var d=document.documentElement,s=null;d.dataset.motion="on";setTimeout(function(){if(!window.__motion)delete d.dataset.motion},6000);try{s=sessionStorage.getItem("unlistedd:splash-seen")}catch(e){}if(location.pathname==="/"&&!s&&!matchMedia("(prefers-reduced-motion: reduce)").matches){d.dataset.intro="play";d.dataset.enter="late"}})()`;
+
 export default function RootLayout({
   children,
   modal,
@@ -73,8 +82,9 @@ export default function RootLayout({
   modal: React.ReactNode;
 }) {
   return (
-    <html lang="en" className={`${pressio.variable} ${montserrat.variable} ${outfit.variable}`}>
+    <html lang="en" suppressHydrationWarning className={`${pressio.variable} ${montserrat.variable} ${outfit.variable}`}>
       <head>
+        <script dangerouslySetInnerHTML={{ __html: MOTION_BOOT }} />
         {/* Material Symbols Outlined — only used by the storefront dark-theme
             redesign (Home/Discover/Event Details/Checkout, see
             .material-symbols-outlined in app/globals.css). Not an icon set
@@ -89,6 +99,8 @@ export default function RootLayout({
       <body className="font-sans">
         {children}
         {modal}
+        <MotionRoot />
+        <RouteCurtain />
         {GA_MEASUREMENT_ID && (
           <>
             <Script src={`https://www.googletagmanager.com/gtag/js?id=${GA_MEASUREMENT_ID}`} strategy="afterInteractive" />

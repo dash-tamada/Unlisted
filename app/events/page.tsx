@@ -11,7 +11,7 @@ export default async function AllEventsPage() {
   const { live, upcoming, past } = await getStorefrontCampaigns();
 
   return (
-    <div className="relative min-h-dvh overflow-x-hidden bg-background font-sans text-on-background antialiased">
+    <div className="relative min-h-dvh overflow-x-clip bg-background font-sans text-on-background antialiased">
       <Suspense fallback={null}>
         <AllEventsClient live={live} upcoming={upcoming} past={past} />
       </Suspense>

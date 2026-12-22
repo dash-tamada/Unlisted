@@ -3,7 +3,6 @@
 import { useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/cn";
-import { useReveal } from "@/lib/use-reveal";
 import { EventCard, StorefrontEvent, EventCardVariant } from "./EventCard";
 import { SectionHeading } from "./SectionHeading";
 
@@ -43,7 +42,6 @@ export function EventRail({
   const scrollerRef = useRef<HTMLDivElement | null>(null);
   const [atStart, setAtStart] = useState(true);
   const [atEnd, setAtEnd] = useState(false);
-  const { ref: revealRef, revealed } = useReveal<HTMLElement>();
   // Set while the visitor is touching or hovering the rail. A ref, not
   // state, so pausing never re-renders a row of cards mid-scroll.
   const pausedRef = useRef(false);
@@ -113,8 +111,8 @@ export function EventRail({
   if (events.length === 0) return null;
 
   return (
-    <section ref={revealRef} className="w-full">
-      <div className="mx-auto w-full max-w-5xl px-4 py-8 sm:px-6 sm:py-12">
+    <section className="w-full">
+      <div className="mx-auto w-full max-w-7xl px-4 py-12 sm:px-6 sm:py-20">
         <SectionHeading eyebrow={eyebrow} title={title} href={viewAllHref}>
           <div className="hidden items-center gap-1.5 sm:flex">
             <RailArrow direction={-1} disabled={atStart} onClick={() => scrollByPage(-1)} />
@@ -133,18 +131,12 @@ export function EventRail({
             onPointerCancel={() => (pausedRef.current = false)}
             onFocusCapture={() => (pausedRef.current = true)}
             onBlurCapture={() => (pausedRef.current = false)}
-            className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto scroll-smooth px-4 pb-2 sm:mx-0 sm:gap-5 sm:px-0 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto scroll-smooth scroll-px-4 px-4 pb-2 sm:mx-0 sm:gap-5 sm:scroll-px-0 sm:px-0 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
           >
-            {events.map((event, i) => (
+            {events.map((event) => (
               <div
                 key={event.id}
-                className={cn(
-                  "w-[46%] shrink-0 snap-start sm:w-[31%] lg:w-[23%]",
-                  revealed ? "animate-reveal-up" : "opacity-0"
-                )}
-                // Staggered, but capped — past about the sixth card the delay
-                // stops reading as choreography and starts reading as lag.
-                style={{ animationDelay: revealed ? `${Math.min(i, 6) * 55}ms` : undefined }}
+                className="w-[62%] shrink-0 snap-start sm:w-[31%] lg:w-[23%]"
               >
                 <EventCard event={event} variant={variant} />
               </div>

@@ -266,62 +266,6 @@
   display: none;
 }
 
-/* ===== Brand splash (Aug 2026) =====
-   Plays once per tab on the storefront entry, then gets out of the way.
-
-   The dismissal is a CSS animation, not a JS timer, deliberately. The
-   component does unmount the overlay afterwards — but if its script is slow,
-   blocked or errors, a JS-only splash is a full-screen burgundy rectangle
-   permanently covering the site. Driven by keyframes with fill-mode
-   forwards, the veil clears itself even if no JavaScript ever runs, and
-   `visibility: hidden` at the end takes it out of the hit-testing tree so it
-   cannot swallow clicks while it lingers in the DOM.
-
-   Burgundy ground with the antique-gold lockup — the brand book's
-   secondary identity unit (p.06). */
-@keyframes splash-veil {
-  0%,
-  62% {
-    opacity: 1;
-    visibility: visible;
-  }
-  100% {
-    opacity: 0;
-    visibility: hidden;
-  }
-}
-
-@keyframes splash-mark {
-  0% {
-    opacity: 0;
-    transform: scale(0.86) translateY(8px);
-  }
-  55% {
-    opacity: 1;
-    transform: scale(1.02) translateY(0);
-  }
-  72%,
-  100% {
-    opacity: 1;
-    transform: scale(1) translateY(0);
-  }
-}
-
-.brand-splash {
-  background-color: #521b2d;
-  color: #b79663;
-  animation: splash-veil 1500ms cubic-bezier(0.4, 0, 0.2, 1) forwards;
-}
-
-.brand-splash__mark {
-  animation: splash-mark 1050ms cubic-bezier(0.34, 1.4, 0.64, 1) both;
-}
-
-/* Reduced motion is handled by the global block below: it collapses every
-   animation to 0.01ms, so the veil resolves to its hidden end state
-   immediately and someone who asked not to be animated at just sees the
-   site. That is the correct outcome here, not a special case. */
-
 /* Respect the OS setting. Every transition and reveal in the storefront is
    decorative, so honouring this costs nothing and it is the one
    accessibility default that motion-heavy pages most often skip. */

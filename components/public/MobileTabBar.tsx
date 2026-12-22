@@ -32,7 +32,7 @@ export function MobileTabBar() {
       aria-label="Primary"
       className="fixed inset-x-0 bottom-0 z-50 flex justify-center px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:hidden"
     >
-      <div className="flex items-center gap-1 rounded-md border border-glass-stroke bg-surface-container-lowest/90 p-1.5 shadow-[0_16px_40px_-12px_rgba(10,2,6,0.8)] backdrop-blur-xl">
+      <div className="flex items-center gap-1 rounded-md border border-glass-stroke bg-surface-container-lowest p-1.5 shadow-[0_16px_40px_-12px_rgba(10,2,6,0.8)]">
         {TABS.map((tab) => {
           const active = tab.match(pathname);
           const Icon = tab.icon;

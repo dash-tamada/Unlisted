@@ -50,7 +50,7 @@ export function EventStickyBar({
 
       <div
         className={cn(
-          "fixed inset-x-0 bottom-0 z-40 border-t border-outline-variant bg-surface/95 backdrop-blur transition-transform duration-smooth ease-expo",
+          "fixed inset-x-0 bottom-0 z-40 border-t border-outline-variant bg-surface transition-transform duration-smooth ease-expo",
           // Translated rather than unmounted: a bar that mounts on scroll
           // can't animate in, and toggling display would make the CTA
           // disappear from the tab order unpredictably.
@@ -73,7 +73,7 @@ export function EventStickyBar({
             <Link
               href={`/campaign/${code}/event/register`}
               tabIndex={visible ? undefined : -1}
-              className="eyebrow shrink-0 rounded-sm bg-primary px-7 py-4 !tracking-[0.28em] text-on-primary transition-colors duration-quick hover:bg-on-surface"
+              className="btn-door eyebrow shrink-0"
             >
               {ctaLabel}
             </Link>

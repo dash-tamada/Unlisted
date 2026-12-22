@@ -33,10 +33,10 @@ export function EventRow({
 
   return (
     <section className="w-full">
-      <div className="mx-auto w-full max-w-5xl px-4 py-6 sm:px-6 sm:py-8">
-        <div className="mb-4 flex flex-wrap items-end justify-between gap-x-3 gap-y-2 sm:mb-6">
-          <h2 className="statement truncate pb-1 !leading-[1.15] text-[1.9rem] text-on-surface sm:text-[2.4rem]">
-            {title}
+      <div className="mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 sm:py-14">
+        <div data-reveal="heading" suppressHydrationWarning className="mb-4 flex flex-wrap items-end justify-between gap-x-3 gap-y-2 sm:mb-6">
+          <h2 className="statement truncate pb-1 !leading-[1.15] text-[2.25rem] text-on-surface sm:text-[3.5rem]">
+            <span className="reveal-up inline-block">{title}</span>
           </h2>
 
           {!forceGrid &&

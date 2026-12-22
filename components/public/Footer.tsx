@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { UnlisteddLockup } from "@/components/brand/UnlisteddLogo";
+import { UnlisteddLetters } from "@/components/brand/UnlisteddLogo";
+import { MazeMark } from "@/components/brand/MazeMark";
+import { useScene, walkMaze } from "@/components/motion/scene";
 import Link from "next/link";
 import { Facebook, Twitter, Instagram, Youtube, Linkedin, Globe } from "lucide-react";
 
@@ -56,24 +58,22 @@ export function Footer({ initialLinks }: { initialLinks?: SocialLinks | null }) 
       .catch(() => setLinks(null));
   }, [initialLinks]);
 
+  const ref = useScene<HTMLElement>("arrive", walkMaze);
   const activeIcons = ICONS.filter((i) => links?.[i.key]);
   const year = new Date().getFullYear();
 
   return (
-    <footer className="relative z-10 mt-10 border-t border-glass-stroke bg-surface-container-lowest">
-      <div className="mx-auto max-w-5xl px-4 pb-10 pt-14 sm:px-6 sm:pt-20">
-        <div className="grid gap-12 md:grid-cols-[1fr_auto] md:items-end">
+    <footer ref={ref} className="footer relative z-10 mt-10 overflow-clip border-t border-glass-stroke bg-surface-container-lowest">
+      <div className="mx-auto max-w-7xl px-4 pt-16 sm:px-6 sm:pt-28">
+        <div className="flex items-end justify-between gap-8">
           <div>
             <p className="eyebrow text-primary">Unlistedd · Hyderabad</p>
-            <p className="statement mt-5 text-[3rem] text-on-surface sm:text-[5rem]">
-              few know.
-              <br />
-              <span className="text-primary">fewer enter.</span>
+            <p className="statement mt-5 text-[3.25rem] text-on-surface sm:text-[6rem]">
+              now <span className="text-primary">you</span> know.
             </p>
           </div>
-          {/* Full primary identity unit — symbol, wordmark and tagline — at
-              140px, above the brand book's 100px digital minimum (p.08). */}
-          <UnlisteddLockup title="UNLISTEDD — Few Know. Fewer Enter." className="h-auto w-[140px] text-primary" />
+          {/* Finishes its walk as the page ends. */}
+          <MazeMark mode="progress" className="footer__maze h-24 w-auto shrink-0 text-primary sm:h-40" />
         </div>
 
         <div className="hairline mt-12" />
@@ -116,7 +116,10 @@ export function Footer({ initialLinks }: { initialLinks?: SocialLinks | null }) 
           )}
         </div>
 
-        <p className="mt-10 font-ui text-[11px] text-on-surface-variant/60">© {year} UNLISTEDD. All rights reserved.</p>
+        <p className="mt-10 font-ui text-[11px] text-on-surface-variant/70">© {year} UNLISTEDD. All rights reserved.</p>
+      </div>
+      <div data-reveal="letters" className="mx-auto mt-10 max-w-[1800px] px-4 pb-6 text-primary sm:mt-16 sm:px-6">
+        <UnlisteddLetters title="UNLISTEDD" className="block h-auto w-full" />
       </div>
     </footer>
   );

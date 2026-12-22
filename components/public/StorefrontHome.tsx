@@ -1,13 +1,13 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import Link from "next/link";
-import { UnlisteddSymbol } from "@/components/brand/UnlisteddLogo";
 import { StorefrontHeader } from "@/components/public/StorefrontHeader";
 import { AdCarousel } from "@/components/public/AdCarousel";
 import type { StorefrontAd, SocialLinks } from "@/lib/storefront-chrome";
-import { HeroCarousel } from "@/components/public/HeroCarousel";
-import { SpotlightCarousel } from "@/components/public/SpotlightCarousel";
+import { DoorHero } from "@/components/public/DoorHero";
+import { SpotlightStack } from "@/components/public/SpotlightStack";
+import { Manifesto } from "@/components/public/Manifesto";
+import { CalendarCorridor } from "@/components/public/CalendarCorridor";
 import { EventRail } from "@/components/public/EventRail";
 import { EventCard, StorefrontEvent } from "@/components/public/EventCard";
 import { BrowseByVibe } from "@/components/public/BrowseByVibe";
@@ -62,10 +62,10 @@ export function StorefrontHome({
       }
       return result;
     }
-    return { upcoming: filter(upcomingCombined), past: filter(past) };
-  }, [upcomingCombined, past, query, selectedLocation]);
+    return { all: filter(upcomingCombined), live: filter(live), upcoming: filter(upcoming), past: filter(past) };
+  }, [upcomingCombined, live, upcoming, past, query, selectedLocation]);
 
-  const nothingFound = matches.upcoming.length === 0 && matches.past.length === 0;
+  const nothingFound = matches.all.length === 0 && matches.past.length === 0;
   const isSearching = query.trim().length > 0;
 
   return (
@@ -90,8 +90,8 @@ export function StorefrontHome({
           </div>
         ) : (
           <div className="mx-auto w-full max-w-5xl px-4 py-8 sm:px-6">
-            {matches.upcoming.length > 0 && (
-              <SearchGrid title={`Results for "${query}"`} events={matches.upcoming} variant="upcoming" />
+            {matches.all.length > 0 && (
+              <SearchGrid title={`Results for "${query}"`} events={matches.all} variant="upcoming" />
             )}
             {matches.past.length > 0 && (
               <SearchGrid title="Past Events" events={matches.past} variant="past" />
@@ -100,38 +100,8 @@ export function StorefrontHome({
         )
       ) : (
         <>
-          {/* Order flips at the md breakpoint. On a phone the category grid
-              comes first, directly under the search bar, so the very first
-              thing a visitor sees is a way to narrow down — a full-bleed
-              hero eats the whole screen and answers no question. On desktop
-              there is room for both above the fold, and the hero leads. */}
-          <div className="flex flex-col">
-            <div className="order-2 md:order-1">
-              {/* Phones only. On desktop the hero is the first thing on the
-                  page and needs no label; on a phone it now follows the
-                  category grid, so without a heading it reads as an
-                  unexplained slab of artwork rather than a section. */}
-              <div className="mx-auto w-full max-w-5xl px-4 pb-4 pt-4 md:hidden">
-                <p className="eyebrow flex items-center gap-3 text-primary">
-                  <span aria-hidden className="h-px w-6 bg-primary/70" />
-                  This week
-                </p>
-                <h2 className="statement mt-3 text-[2.25rem] text-on-surface">in the spotlight</h2>
-              </div>
-
-              {/* Two components, not one responsive one — see
-                  SpotlightCarousel's header for why. Only one is ever
-                  mounted at a given width, so the desktop hero's warped
-                  ambient layers cost a phone nothing. */}
-              <SpotlightCarousel events={upcomingCombined} />
-              <div className="hidden md:block">
-                <HeroCarousel events={upcomingCombined} />
-              </div>
-            </div>
-            <div className="order-1 md:order-2">
-              <BrowseByVibe />
-            </div>
-          </div>
+          {matches.all.length > 0 && <DoorHero key={matches.all[0].id} event={matches.all[0]} />}
+          <BrowseByVibe />
           <AdCarousel initialAds={topAds} />
 
           {nothingFound ? (
@@ -142,9 +112,15 @@ export function StorefrontHome({
             </div>
           ) : (
             <>
-              <EventRail eyebrow="Live right now" title="happening now" events={live} variant="live" viewAllHref="/events" />
+              {/* Whatever is on right now, or failing that the next few
+                  after the event already behind the hero's door. */}
+              {matches.live.length > 0 ? (
+                <SpotlightStack events={matches.live.slice(0, 4)} eyebrow="Live right now" title="happening now" live />
+              ) : (
+                <SpotlightStack events={matches.upcoming.slice(1, 5)} eyebrow="Up next" title="in the spotlight" />
+              )}
               <Manifesto />
-              <EventRail eyebrow="On the calendar" title="upcoming" events={upcoming} variant="upcoming" viewAllHref="/events" />
+              <CalendarCorridor events={matches.upcoming} />
               <AdCarousel placement="AFTER_BROWSE_VIBE" initialAds={afterBrowseAds} />
               <EventRail eyebrow="From the archive" title="past events" events={matches.past} variant="past" />
             </>
@@ -159,39 +135,6 @@ export function StorefrontHome({
       <div className="h-24 md:hidden" aria-hidden />
       <MobileTabBar />
     </>
-  );
-}
-
-/** Brand statement band — the brand book's voice in one beat between the
- *  rails: a ruled frame, the maze symbol, and the tagline set large in thin
- *  lowercase Outfit. */
-function Manifesto() {
-  return (
-    <section className="mx-auto w-full max-w-5xl px-4 py-10 sm:px-6 sm:py-16">
-      <div className="relative overflow-hidden rounded-card border border-glass-stroke bg-surface-container-low/60 px-6 py-12 sm:px-14 sm:py-16">
-        <UnlisteddSymbol
-          aria-hidden
-          className="pointer-events-none absolute -right-10 -top-10 h-[130%] w-auto text-primary opacity-[0.06]"
-        />
-        <p className="eyebrow relative text-primary">The invitation</p>
-        <p className="statement relative mt-5 text-[2.75rem] text-on-surface sm:text-[4.5rem]">
-          not on any list.
-          <br />
-          <span className="text-primary">worth finding.</span>
-        </p>
-        <p className="relative mt-6 max-w-lg font-ui text-body-sm leading-relaxed text-on-surface-variant">
-          Considered evenings, hidden rooms and people worth meeting. UNLISTEDD is a home for meaningful offline
-          experiences — the journey is part of the appeal.
-        </p>
-        <Link
-          href="/events"
-          className="eyebrow relative mt-8 inline-flex items-center gap-3 !tracking-[0.3em] text-primary transition-colors duration-quick hover:text-on-surface"
-        >
-          <span aria-hidden className="h-px w-8 bg-current" />
-          Find your way in
-        </Link>
-      </div>
-    </section>
   );
 }
 

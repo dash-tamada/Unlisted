@@ -1,0 +1,522 @@
+/* ═══════════════════════════════════════════════════════════════════════
+   UNLISTEDD in motion
+
+   One idea runs through all of it: a maze, a door, and few who get in.
+   Things open from a slit rather than fading in, and long scenes stay put
+   while you walk through them.
+
+   Scroll scenes are laid out here in their first position, and moved by
+   components/motion/scene.ts writing to the elements themselves. One-time
+   entrances wait for [data-in], set by components/motion/MotionRoot.
+
+   Whatever moves while the page scrolls moves by transform or opacity, which
+   the graphics card does alone. No blurs behind moving things, and no CSS
+   variables animated on a container: both cost whole frames.
+   ═══════════════════════════════════════════════════════════════════════ */
+
+:root {
+  --out: cubic-bezier(0.16, 1, 0.3, 1);
+  --in-out: cubic-bezier(0.76, 0, 0.24, 1);
+  /* Height of the sticky header, so full-screen scenes can sit under it. */
+  --hdr: 150px;
+  /* When the homepage's own entrance starts. Held back while the opening
+     plays, so the door is swinging open as the logo parts. */
+  --enter: 0.1s;
+}
+@media (min-width: 768px) {
+  :root {
+    --hdr: 81px;
+  }
+}
+/* Its own attribute, so that ending the opening does not change the delay of
+   entrances still running and make them jump. */
+html[data-enter="late"] {
+  --enter: 1.95s;
+}
+
+/* ── The maze ─────────────────────────────────────────────────────────── */
+@keyframes maze-lit {
+  from { opacity: 0; }
+}
+@keyframes maze-loop {
+  50% { opacity: 0.25; }
+}
+.maze--walk path {
+  animation: maze-lit 0.28s linear calc(var(--walk-delay, 0s) + var(--i) * 36ms) both;
+}
+.maze--loop { animation: maze-loop 1.2s ease-in-out infinite; }
+html[data-motion] .maze--progress path { opacity: 0; }
+
+/* ── The doors ────────────────────────────────────────────────────────── */
+.door {
+  position: absolute;
+  inset: 0;
+  background: #521b2d;
+}
+.door__seam {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* ── The opening ──────────────────────────────────────────────────────── */
+.intro {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  overflow: hidden;
+  pointer-events: none;
+  color: #b79663;
+  /* Hides the hairline between the two clipped halves until they move. */
+  animation: intro-ground 1ms linear 1.95s both;
+}
+html[data-intro="play"] .intro,
+html[data-intro="skip"] .intro {
+  display: block;
+}
+@keyframes intro-ground {
+  from { background-color: #521b2d; }
+  to { background-color: transparent; }
+}
+@keyframes door-part-left {
+  to { transform: translate3d(-54%, 0, 0); visibility: hidden; }
+}
+@keyframes door-part-right {
+  to { transform: translate3d(54%, 0, 0); visibility: hidden; }
+}
+@keyframes seam-light {
+  from { clip-path: inset(50% 0 50% 0); }
+  to { clip-path: inset(0 0 0 0); }
+}
+.intro .door--left { animation: door-part-left 1s var(--in-out) 1.95s both; }
+.intro .door--right { animation: door-part-right 1s var(--in-out) 1.95s both; }
+.intro .door__seam { animation: seam-light 0.45s var(--in-out) 1.5s both; }
+
+.intro__mark {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: clamp(168px, 17vw, 230px);
+  transform: translate(-50%, -50%);
+}
+.intro__symbol { display: block; width: 51.3%; margin: 0 auto; }
+.intro__word { display: block; width: 100%; margin-top: 17%; }
+.intro__tag { display: block; width: 100%; margin-top: 9%; animation: maze-lit 0.5s linear 1.25s both; }
+
+.letters { overflow: hidden; }
+.letters path { transform-box: view-box; }
+@keyframes letter-rise {
+  from { transform: translateY(105%); }
+}
+.intro__word path { animation: letter-rise 0.7s var(--out) calc(0.75s + var(--i) * 38ms) both; }
+
+/* Any click, scroll or key: straight to the doors. Differently named copies of
+   the same movement, because changing the delay of an animation already under
+   way drops it at its end instead of playing it. */
+@keyframes door-skip-left {
+  to { transform: translate3d(-54%, 0, 0); visibility: hidden; }
+}
+@keyframes door-skip-right {
+  to { transform: translate3d(54%, 0, 0); visibility: hidden; }
+}
+html[data-intro="skip"] .intro { animation: none; }
+html[data-intro="skip"] .intro .door--left { animation: door-skip-left 0.65s var(--in-out) both; }
+html[data-intro="skip"] .intro .door--right { animation: door-skip-right 0.65s var(--in-out) both; }
+html[data-intro="skip"] .intro :is(path, .intro__tag, .door__seam) { animation: none; }
+
+/* ── Doors between pages ──────────────────────────────────────────────── */
+.curtain {
+  position: fixed;
+  inset: 0;
+  z-index: 95;
+  overflow: hidden;
+  visibility: hidden;
+  pointer-events: none;
+}
+.curtain[data-state="close"],
+.curtain[data-state="open"] { visibility: visible; }
+.curtain[data-state="close"] { pointer-events: auto; }
+.curtain .door--left { transform: translate3d(-54%, 0, 0); }
+.curtain .door--right { transform: translate3d(54%, 0, 0); }
+.curtain[data-state="close"] .door { transform: none; transition: transform 0.26s cubic-bezier(0.5, 0, 0.2, 1); }
+.curtain[data-state="open"] .door { transition: transform 0.46s cubic-bezier(0.5, 0, 0.2, 1); }
+.curtain[data-state="idle"] .door { transition: none; }
+/* Only for a page slow enough to need it: a quick one is through first. */
+.curtain__mark {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  height: 84px;
+  color: #b79663;
+  visibility: hidden;
+  transform: translate(-50%, -50%);
+}
+.curtain[data-state="close"] .curtain__mark { visibility: visible; transition: visibility 0s 0.45s; }
+.curtain:not([data-state="close"]) .curtain__mark { animation: none; }
+
+/* ── One-time entrances ───────────────────────────────────────────────── */
+/* Two doors over the picture, sliding back into its edges. */
+@keyframes slit-open {
+  from { transform: scaleX(1); }
+  to { transform: scaleX(0); }
+}
+@keyframes rise {
+  from { opacity: 0; transform: translateY(26px); }
+}
+@keyframes up-from-mask {
+  from { transform: translateY(112%); }
+}
+@keyframes line-grow {
+  from { transform: scaleX(0); }
+}
+html[data-motion] :is(.slit, .page-slit)::before,
+html[data-motion] :is(.slit, .page-slit)::after {
+  content: "";
+  position: absolute;
+  z-index: 5;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 50.2%;
+  background: #521b2d;
+  transform-origin: left;
+  pointer-events: none;
+}
+html[data-motion] :is(.slit, .page-slit)::after { left: auto; right: 0; transform-origin: right; }
+html[data-motion] [data-reveal="slit"]:not([data-in]) .slit-after,
+html[data-motion] [data-reveal="rise"]:not([data-in]) { opacity: 0; }
+html[data-motion] [data-reveal="heading"]:not([data-in]) .reveal-up { transform: translateY(112%); }
+html[data-motion] [data-reveal="letters"]:not([data-in]) path { transform: translateY(105%); }
+html[data-motion] [data-reveal="heading"]:not([data-in]) .reveal-line { transform: scaleX(0); }
+
+[data-reveal="slit"][data-in] .slit::before,
+[data-reveal="slit"][data-in] .slit::after { animation: slit-open 0.8s var(--in-out) calc(var(--ri, 0) * 60ms) both; }
+[data-reveal="slit"][data-in] .slit-after { animation: rise 0.6s var(--out) calc(0.3s + var(--ri, 0) * 60ms) both; }
+[data-reveal="rise"][data-in] { animation: rise 0.8s var(--out) calc(var(--ri, 0) * 70ms) both; }
+[data-reveal="heading"][data-in] .reveal-up { animation: up-from-mask 1s var(--out) both; }
+[data-reveal="heading"][data-in] .reveal-line { transform-origin: left; animation: line-grow 0.8s var(--out) 0.15s both; }
+[data-reveal="letters"][data-in] path { animation: letter-rise 1.1s var(--out) calc(var(--i) * 55ms) both; }
+
+/* ── Buttons: two ivory doors shut over the gold ──────────────────────── */
+.btn-door {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.05rem 2rem;
+  border-radius: 0.125rem;
+  color: rgb(var(--c-on-primary));
+  letter-spacing: 0.24em;
+  white-space: nowrap;
+  background:
+    linear-gradient(#f6f0e9, #f6f0e9) left / 0 100% no-repeat,
+    linear-gradient(#f6f0e9, #f6f0e9) right / 0 100% no-repeat,
+    rgb(var(--c-primary));
+  transition: background-size 0.45s var(--in-out), transform 0.2s var(--out);
+}
+.btn-door:active { transform: scale(0.97); }
+.btn-door:hover { background-size: 50.5% 100%, 50.5% 100%, auto; }
+:is(.btn-door, .vibe, .stack__card):focus-visible { outline: 2px solid #f6f0e9; outline-offset: 3px; }
+
+/* The scrollbar's own channel, which otherwise shows the admin's ivory. */
+html[data-store] { background: rgb(var(--c-background)); }
+
+/* ── Header ───────────────────────────────────────────────────────────── */
+.site-header { transition: transform 0.5s var(--out); }
+.site-header[data-away]:not(:focus-within) { transform: translate3d(0, -101%, 0); }
+.brand-link { color: rgb(var(--c-on-surface)); }
+.brand-link__fill { position: absolute; inset: 0; color: #b79663; }
+@media (hover: hover) {
+  .brand-link:hover .brand-link__fill path {
+    opacity: 1 !important;
+    transition: opacity 0.15s linear calc(var(--i) * 14ms);
+  }
+}
+
+/* ── Scene 1: the door left ajar ──────────────────────────────────────── */
+.door-hero {
+  position: relative;
+  height: 210svh;
+  margin-top: calc(-1 * var(--hdr));
+}
+.door-hero__stage {
+  --door-w: min(58%, 270px);
+  --door-top: calc(var(--hdr) + 19vw + 26px);
+  --door-bottom: calc(19vw + 236px);
+  --side: calc(50% - var(--door-w) / 2);
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  overflow: clip;
+}
+.door-hero__door {
+  position: absolute;
+  inset: 0;
+  clip-path: inset(var(--door-top) var(--side) var(--door-bottom));
+}
+/* The first crack of light, inside the opening the door already has. */
+@keyframes ajar {
+  from { clip-path: inset(0 50%); }
+  to { clip-path: inset(0 var(--side)); }
+}
+.door-hero__ajar { position: absolute; inset: 0; animation: ajar 1.2s var(--in-out) var(--enter) backwards; }
+.door-hero__img {
+  object-fit: cover;
+  /* Faces sit in the upper half of a photograph. */
+  object-position: 50% 34%;
+  /* Smaller while the door is ajar, so the slit shows the picture rather
+     than a detail of it. 0.74 still covers the opening at every size. */
+  transform: scale(0.74);
+  will-change: transform;
+}
+.door-hero__scrim {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  will-change: opacity;
+  background:
+    linear-gradient(to top, rgba(26, 6, 14, 0.94), rgba(26, 6, 14, 0.5) 32%, transparent 62%),
+    linear-gradient(to bottom, rgba(26, 6, 14, 0.55), transparent 24%);
+}
+.door-hero__frame {
+  position: absolute;
+  inset: calc(var(--door-top) - 12px) calc(var(--side) - 12px) calc(var(--door-bottom) - 12px);
+  border: 1px solid rgba(196, 164, 112, 0.55);
+  pointer-events: none;
+  animation: maze-lit 0.6s linear calc(var(--enter) + 0.7s) backwards;
+}
+.door-hero__words {
+  position: absolute;
+  inset: 0;
+  color: rgb(var(--c-on-surface));
+  font-size: 16.5vw;
+  line-height: 1;
+  pointer-events: none;
+}
+.door-hero__word { position: absolute; inset-inline: 0; text-align: center; will-change: transform, opacity; }
+.door-hero__word--l { top: calc(var(--hdr) + 10px); }
+.door-hero__word--r { bottom: 214px; color: #c4a470; }
+.door-hero__word > span { display: inline-block; animation: rise 1s var(--out) calc(var(--enter) + 0.35s) backwards; }
+.door-hero__word > span + span { animation-delay: calc(var(--enter) + 0.47s); }
+
+.door-hero__info {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 104px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+  max-width: 80rem;
+  margin-inline: auto;
+  padding-inline: 1rem;
+  animation: rise 0.9s var(--out) calc(var(--enter) + 0.6s) backwards;
+}
+.door-hero__when { letter-spacing: 0.18em; }
+/* One line on a phone whatever its length, running on above the button. */
+.door-hero__name {
+  margin-top: 0.5rem;
+  font-size: min(1.6rem, calc((100vw - 2rem) / (var(--len, 20) * 0.52)));
+  line-height: 1;
+  white-space: nowrap;
+}
+.door-hero__name + p { min-height: 2.5rem; }
+.door-hero__info .btn-door { padding: 1rem 1.15rem; letter-spacing: 0.14em; }
+
+@media (min-width: 768px) {
+  .door-hero { height: 250svh; }
+  .door-hero__stage {
+    --door-w: 23%;
+    --door-top: calc(var(--hdr) + 5svh);
+    --door-bottom: 22svh;
+  }
+  .door-hero__words { font-size: min(12vw, 24svh); line-height: 0.9; }
+  .door-hero__word { inset-inline: auto; top: calc(var(--hdr) + 13svh); bottom: auto; width: 36%; }
+  .door-hero__word > span { display: block; }
+  .door-hero__word--l { left: 0; text-align: right; }
+  .door-hero__word--r { right: 0; text-align: left; }
+  .door-hero__info { bottom: 5svh; padding-inline: 1.5rem; }
+  .door-hero__name + p { min-height: 0; }
+  .door-hero__when { letter-spacing: 0.32em; }
+  .door-hero__name {
+    font-size: 2.4rem;
+    white-space: nowrap;
+    transform-origin: left bottom;
+  }
+  .door-hero__info .btn-door { padding: 1.15rem 2.1rem; letter-spacing: 0.24em; }
+}
+/* ── Scene 2: pick a door ─────────────────────────────────────────────── */
+.vibes { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
+.vibe { position: relative; display: block; aspect-ratio: 3 / 4; }
+.vibe__img { transition: transform 0.9s var(--out); }
+/* A gold frame that settles onto the door you point at. */
+.vibe::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 1px solid #c4a470;
+  border-radius: 0.25rem;
+  opacity: 0;
+  transform: scale(1.05);
+  transition: transform 0.5s var(--out), opacity 0.25s linear;
+  pointer-events: none;
+}
+.vibe__label {
+  position: absolute;
+  left: 1rem;
+  bottom: 1rem;
+  color: #f6f0e9;
+  font-size: 2rem;
+  font-weight: 600;
+  line-height: 1;
+  text-transform: uppercase;
+  transform-origin: left bottom;
+  transition: transform 0.6s var(--out), color 0.25s linear;
+}
+@media (min-width: 768px) {
+  .vibes { display: flex; gap: 1rem; height: min(72svh, 640px); }
+  .vibe { flex: 1 1 0; aspect-ratio: auto; }
+  .vibe__label { left: 1.5rem; bottom: 1.5rem; }
+  .vibe:is(:hover, :focus-visible)::after { opacity: 1; transform: none; }
+  .vibe:is(:hover, :focus-visible) .vibe__img { transform: scale(1.07); }
+  .vibe:is(:hover, :focus-visible) .vibe__label { transform: scale(1.45); color: #c4a470; }
+}
+
+/* ── Scene 3: rooms stacked on rooms ──────────────────────────────────── */
+.stack__item {
+  position: sticky;
+  top: calc(9svh + var(--n) * 12px);
+  height: min(74svh, 720px);
+}
+.stack__item + .stack__item { margin-top: 12svh; }
+.stack__card {
+  position: relative;
+  display: block;
+  height: 100%;
+  overflow: hidden;
+  border-radius: 0.25rem;
+  background: #2a0c16;
+  box-shadow: 0 0 0 1px rgba(196, 164, 112, 0.28), 0 -30px 60px -30px rgba(10, 2, 6, 0.85);
+  transform-origin: center top;
+  will-change: transform;
+}
+.stack__shade {
+  position: absolute;
+  inset: 0;
+  background: #1a060e;
+  opacity: 0;
+  will-change: opacity;
+  pointer-events: none;
+}
+.stack__scrim {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(to top, rgba(26, 6, 14, 0.94), rgba(26, 6, 14, 0.35) 45%, transparent 70%),
+    linear-gradient(to bottom, rgba(26, 6, 14, 0.5), transparent 22%);
+}
+
+/* ── Scene 4: the manifesto ───────────────────────────────────────────── */
+.manifesto { position: relative; height: 260svh; }
+.manifesto__stage {
+  position: sticky;
+  top: 0;
+  display: flex;
+  align-items: center;
+  height: 100svh;
+  overflow: clip;
+  background: radial-gradient(70% 90% at 78% 50%, #46132a, transparent 75%);
+}
+.manifesto__maze {
+  position: absolute;
+  right: -34%;
+  top: 50%;
+  height: 78svh;
+  /* Faded as one drawing: a translucent colour would show every join. */
+  color: #b79663;
+  opacity: 0.24;
+  transform: translateY(-50%);
+  will-change: transform;
+}
+html[data-motion] .lit { opacity: 0.1; }
+html[data-motion] .manifesto__go { opacity: 0; }
+.manifesto__go:focus-visible { opacity: 1 !important; }
+@media (min-width: 768px) {
+  .manifesto__maze { right: 3%; height: 112svh; opacity: 0.4; }
+}
+
+/* ── Scene 5: the corridor ────────────────────────────────────────────── */
+.corridor { display: none; }
+@media (min-width: 768px) and (prefers-reduced-motion: no-preference) {
+  .corridor-rail { display: none; }
+  .corridor {
+    --card: clamp(210px, min(21vw, 42svh), 330px);
+    --gap: 2rem;
+    --head: 30vw;
+    /* Everything past the right edge of the screen, and no more. */
+    --travel: calc(var(--count) * (var(--card) + var(--gap)) + var(--head) + 12vw - 100vw);
+    display: block;
+    position: relative;
+    height: calc(100svh + var(--travel));
+  }
+  .corridor__stage {
+    position: sticky;
+    top: 0;
+    display: flex;
+    align-items: center;
+    height: 100svh;
+    overflow: clip;
+  }
+  .corridor__track {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--gap);
+    will-change: transform;
+  }
+  .corridor__head { width: calc(var(--head) - var(--gap)); flex: none; align-self: center; padding-left: max(1.5rem, calc((100vw - 80rem) / 2 + 1.5rem)); }
+  .corridor__card { width: var(--card); flex: none; }
+  /* Alternate walls of the corridor. */
+  .corridor__card:nth-child(odd) { margin-top: 9svh; }
+  .corridor__line {
+    position: absolute;
+    inset: auto 0 5svh;
+    height: 1px;
+    background: #b79663;
+    transform-origin: left;
+    transform: scaleX(0);
+  }
+}
+
+/* ── Inner pages ──────────────────────────────────────────────────────── */
+/* Title that settles as the page opens. */
+.page-title { overflow: hidden; }
+.page-title > span { display: inline-block; animation: up-from-mask 1s var(--out) 0.2s backwards; }
+.page-rise { animation: rise 0.8s var(--out) 0.35s backwards; }
+.page-slit::before,
+.page-slit::after { animation: slit-open 0.9s var(--in-out) 0.1s both; }
+
+/* A full-bleed cover that stays while the page slides up over it. */
+.cover { position: sticky; top: 0; height: 78svh; margin-top: calc(-1 * var(--hdr)); overflow: clip; }
+.cover__img { transform: scale(1.02); will-change: transform; }
+.cover-over { position: relative; z-index: 1; background: rgb(var(--c-background)); box-shadow: 0 -1px 0 rgba(196, 164, 112, 0.3); }
+
+/* Filters that stay in reach. Sits below the header when it is showing and
+   at the top of the screen when it is not. */
+.filter-bar { position: sticky; top: 0; z-index: 30; transition: transform 0.5s var(--out); transform: translateY(var(--hdr)); margin-bottom: var(--hdr); }
+html[data-header-away] .filter-bar { transform: none; }
+
+/* ── Asked for less motion ────────────────────────────────────────────── */
+/* globals.css already collapses every animation and transition. This undoes
+   the pinning, so scenes are ordinary sections with their finished state. */
+@media (prefers-reduced-motion: reduce) {
+  .door-hero, .manifesto { height: auto; }
+  .door-hero__stage, .manifesto__stage, .stack__item { position: relative; top: auto; }
+  .manifesto__stage { min-height: 80svh; height: auto; padding-block: 5rem; }
+  .stack__item + .stack__item { margin-top: 1.5rem; }
+  /* Nothing waits to be revealed. */
+  html[data-motion] :is(.slit, .page-slit)::before,
+  html[data-motion] :is(.slit, .page-slit)::after { display: none; }
+  html[data-motion] [data-reveal] :is(.slit, .slit-after, .reveal-up, .reveal-line, path),
+  html[data-motion] [data-reveal] { clip-path: none !important; opacity: 1 !important; transform: none !important; animation: none !important; }
+}

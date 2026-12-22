@@ -9,7 +9,7 @@ import { MusicProvider } from "@/components/public/MusicProvider";
 export default function PublicCampaignLayout({ children }: { children: React.ReactNode }) {
   return (
     <MusicProvider>
-      <div className="min-h-dvh w-full overflow-x-hidden">{children}</div>
+      <div className="min-h-dvh w-full overflow-x-clip">{children}</div>
     </MusicProvider>
   );
 }
